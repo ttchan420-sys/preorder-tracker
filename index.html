@@ -491,6 +491,82 @@
       }
     };
 
+    const DuplicateHelper = {
+      norm(s) {
+        return String(s || '')
+          .toLowerCase()
+          .replace(/^(นาย|นางสาว|นาง|คุณ)\s*/g, '')
+          .replace(/[\s\r\n.,\-_/()]+/g, '');
+      },
+      diceSim(a, b) {
+        if (!a || !b) return 0;
+        if (a === b) return 1;
+        if (a.length < 2 || b.length < 2) return 0;
+        const bigrams = new Map();
+        for (let i = 0; i < a.length - 1; i++) {
+          const bg = a.slice(i, i + 2);
+          bigrams.set(bg, (bigrams.get(bg) || 0) + 1);
+        }
+        let intersect = 0;
+        for (let i = 0; i < b.length - 1; i++) {
+          const bg = b.slice(i, i + 2);
+          const cnt = bigrams.get(bg) || 0;
+          if (cnt > 0) { intersect++; bigrams.set(bg, cnt - 1); }
+        }
+        return (2 * intersect) / ((a.length - 1) + (b.length - 1));
+      },
+      levSim(a, b) {
+        if (!a || !b) return 0;
+        if (a === b) return 1;
+        const m = a.length, n = b.length;
+        const maxLen = Math.max(m, n);
+        if (maxLen === 0) return 1;
+        // Fast bound: if length difference alone makes similarity < 0.5, skip full matrix
+        if (Math.abs(m - n) / maxLen > 0.5) return 0;
+        let prev = new Array(n + 1);
+        let curr = new Array(n + 1);
+        for (let j = 0; j <= n; j++) prev[j] = j;
+        for (let i = 1; i <= m; i++) {
+          curr[0] = i;
+          const ca = a.charCodeAt(i - 1);
+          for (let j = 1; j <= n; j++) {
+            const cost = ca === b.charCodeAt(j - 1) ? 0 : 1;
+            curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+          }
+          [prev, curr] = [curr, prev];
+        }
+        return 1 - (prev[n] / maxLen);
+      },
+      similarity(rawA, rawB) {
+        const a = this.norm(rawA);
+        const b = this.norm(rawB);
+        if (a.length < 2 || b.length < 2) return 0;
+        return Math.max(this.diceSim(a, b), this.levSim(a, b));
+      },
+      findMatches(formOrder, existingOrders, threshold = 0.70) {
+        const cName = formOrder.customer?.name || '';
+        const cAddr = formOrder.customer?.address || '';
+        const cCombined = `${cName} ${cAddr}`;
+        const matches = [];
+        for (const ord of (existingOrders || [])) {
+          if (ord.deleted || ord.status === 'ยกเลิก') continue;
+          if (formOrder.order_no && ord.order_no === formOrder.order_no) continue;
+          const nameSim = this.similarity(cName, ord.customer_name);
+          const addrSim = this.similarity(cAddr, ord.address);
+          const combSim = this.similarity(cCombined, `${ord.customer_name || ''} ${ord.address || ''}`);
+          const maxSim = Math.max(nameSim, addrSim, combSim);
+          if (maxSim >= threshold) {
+            const reasons = [];
+            if (nameSim >= threshold) reasons.push(`ชื่อ ${Math.round(nameSim * 100)}%`);
+            if (addrSim >= threshold) reasons.push(`ที่อยู่ ${Math.round(addrSim * 100)}%`);
+            if (!reasons.length) reasons.push(`ชื่อ+ที่อยู่ ${Math.round(combSim * 100)}%`);
+            matches.push({ order: ord, score: maxSim, pct: Math.round(maxSim * 100), reasons });
+          }
+        }
+        return matches.sort((a, b) => b.score - a.score);
+      }
+    };
+
     /* ============================================================
      * 4. LOCAL DATABASE (Multi-Shop, Shipping Default = 0)
      * ============================================================ */
@@ -2514,13 +2590,83 @@
       document.getElementById('order-form').onsubmit = async (e) => {
         e.preventDefault(); syncOrderFormBasic();
         if (RoundHelper.isForcedSingle() && !f.round_id) f.round_id = RoundHelper.defaultRoundId();
-        const btn = document.getElementById('of-submit'); btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
-        const res = await API.call('saveOrder', f);
-        if (!res.ok) { State.orderFormAlert = { type: 'danger', text: res.error }; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-        const savedNo = res.data.order_no, wasEdit = !!f.order_no;
-        Storage.remove(draftKeyForShop(State.selectedShopId)); State.orderForm = null;
-        if (wasEdit) { await navigate('orders'); State.ordersAlert = { type: 'ok', text: `แก้ไขออเดอร์ ${savedNo} เรียบร้อยแล้ว` }; render(); }
-        else { initNewOrderForm(); State.orderFormAlert = { type: 'ok', text: `บันทึกออเดอร์ ${savedNo} เรียบร้อยแล้ว (ยอดสุทธิ ฿${fmtMoney(res.data.total)})` }; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        const btn = document.getElementById('of-submit');
+        const origLabel = f.order_no ? 'บันทึกการแก้ไขออเดอร์' : 'บันทึกออเดอร์';
+
+        const commitSave = async () => {
+          const b = document.getElementById('of-submit');
+          if (b) { b.disabled = true; b.textContent = 'กำลังบันทึก...'; }
+          const res = await API.call('saveOrder', f);
+          if (!res.ok) { State.orderFormAlert = { type: 'danger', text: res.error }; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+          const savedNo = res.data.order_no, wasEdit = !!f.order_no;
+          Storage.remove(draftKeyForShop(State.selectedShopId)); State.orderForm = null;
+          if (wasEdit) { await navigate('orders'); State.ordersAlert = { type: 'ok', text: `แก้ไขออเดอร์ ${savedNo} เรียบร้อยแล้ว` }; render(); }
+          else { initNewOrderForm(); State.orderFormAlert = { type: 'ok', text: `บันทึกออเดอร์ ${savedNo} เรียบร้อยแล้ว (ยอดสุทธิ ฿${fmtMoney(res.data.total)})` }; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        };
+
+        // Pre-validate items before duplicate check so missing freebies are caught first
+        const productsMap = {};
+        for (const pr of State.products) productsMap[pr.product_id] = pr;
+        const preErr = FreebieRules.validateOrderItems(f.items, productsMap);
+        if (preErr) { State.orderFormAlert = { type: 'danger', text: preErr }; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+
+        btn.disabled = true; btn.textContent = 'กำลังตรวจสอบออเดอร์ซ้ำ...';
+        const listRes = await API.call('listOrders', {});
+        const existingOrders = listRes.ok ? (listRes.data || []) : [];
+        const matches = DuplicateHelper.findMatches(f, existingOrders, 0.70);
+
+        if (matches.length === 0) {
+          await commitSave();
+          return;
+        }
+
+        btn.disabled = false; btn.textContent = origLabel;
+        const shown = matches.slice(0, 5);
+        showModal(`
+          <div class="modal-head">
+            <h3 style="color:var(--warn);">พบชื่อหรือที่อยู่ใกล้เคียง (${matches.length} รายการ)</h3>
+            <button type="button" class="btn btn-ghost btn-sm" id="dup-close">✕</button>
+          </div>
+          <div class="alert alert-warn" style="margin-bottom:14px;">
+            <span><strong>มีคำสั่งซื้อนี้อยู่แล้ว ยืนยันจะสร้างคำสั่งซื้อไหม?</strong></span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;max-height:48vh;overflow-y:auto;">
+            ${shown.map(({ order: o, pct, reasons }) => {
+              const itemsText = (o.items || []).map(i => `${i.product_name} × ${i.qty}`).join(', ');
+              const fbText = FreebieRules.formatFreebieSummary(o.freebies || []);
+              const rName = RoundHelper.nameById(o.round_id);
+              const addrShort = String(o.address || '').length > 140 ? String(o.address).slice(0, 140) + '…' : String(o.address || '');
+              return `
+                <div style="border:1px solid var(--border-strong);border-radius:10px;padding:12px;background:var(--surface-subtle);font-size:13.5px;">
+                  <div class="space-between" style="margin-bottom:6px;">
+                    <div class="flex-row" style="gap:6px;">
+                      <strong class="num">${esc(o.order_no)}</strong>
+                      <span class="badge ${statusClass(o.status)}">${esc(o.status)}</span>
+                      <span class="badge st-wait">เหมือน ${pct}% (${esc(reasons.join(', '))})</span>
+                    </div>
+                    <span class="field-hint num">${esc(o.order_date)}${rName ? ` · ${esc(rName)}` : ''}</span>
+                  </div>
+                  <div><strong>ลูกค้า:</strong> ${esc(o.customer_name)} · <span class="num">${esc(o.phone)}</span></div>
+                  <div class="field-hint" style="margin-top:2px;"><strong>ที่อยู่:</strong> ${esc(addrShort)}</div>
+                  <div style="margin-top:6px;"><strong>สินค้า:</strong> ${esc(itemsText || '—')}</div>
+                  <div class="field-hint"><strong>ของแถม:</strong> ${esc(fbText)}</div>
+                  <div style="margin-top:6px;font-weight:700;color:var(--brand);" class="num">ยอดรวม ฿${fmtMoney(o.total)} (ชำระแล้ว ฿${fmtMoney(o.paid_amount)})</div>
+                </div>
+              `;
+            }).join('')}
+            ${matches.length > 5 ? `<div class="field-hint" style="text-align:center;">และอีก ${matches.length - 5} รายการที่ใกล้เคียง</div>` : ''}
+          </div>
+          <div class="modal-foot">
+            <button type="button" class="btn btn-secondary" id="dup-cancel">ยกเลิก</button>
+            <button type="button" class="btn btn-primary" id="dup-confirm">ยืนยันสร้างคำสั่งซื้อ</button>
+          </div>
+        `);
+        document.getElementById('dup-close').onclick = closeModal;
+        document.getElementById('dup-cancel').onclick = closeModal;
+        document.getElementById('dup-confirm').onclick = async () => {
+          closeModal();
+          await commitSave();
+        };
       };
     }
 
