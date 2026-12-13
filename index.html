@@ -1,0 +1,4174 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pre-Order Tracker — ระบบจดบันทึกพรีออเดอร์</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --ink: #0f172a;
+      --ink-secondary: #334155;
+      --muted: #64748b;
+      --brand: #0f766e;
+      --brand-hover: #0d645d;
+      --brand-soft: #f0fdfa;
+      --brand-border: #99f6e4;
+      --brand-ink: #ffffff;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --warn-border: #fde68a;
+      --ok: #15803d;
+      --ok-soft: #f0fdf4;
+      --ok-border: #bbf7d0;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.14);
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --space-6: 24px;
+      --space-8: 32px;
+      --font: "Noto Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, sans-serif;
+      --sidebar-w: 236px;
+      --topbar-h: 58px;
+      --bottombar-h: 64px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      font-size: 15px;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .num { font-variant-numeric: tabular-nums; }
+    img { max-width: 100%; display: block; }
+    button, input, select, textarea { font-family: inherit; font-size: inherit; }
+
+    /* ---------- Auth Screen ---------- */
+    .auth-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-4);
+      background: linear-gradient(160deg, #f0fdfa 0%, #f4f6f8 55%, #eef2f6 100%);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-lg);
+      padding: var(--space-6);
+    }
+    .auth-logo {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      margin-bottom: var(--space-5);
+    }
+    .logo-mark {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--brand);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .auth-title { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.25; }
+    .auth-sub { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+    .mode-pills {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: var(--space-4);
+    }
+    .mode-pill {
+      border: none;
+      background: transparent;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+    .mode-pill.active {
+      background: var(--surface);
+      color: var(--brand);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* ---------- App Shell ---------- */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+    .sidebar {
+      display: none;
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      flex-direction: column;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 30;
+    }
+    .sidebar-head {
+      height: var(--topbar-h);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 var(--space-4);
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-head .logo-mark { width: 34px; height: 34px; font-size: 14px; border-radius: 9px; }
+    .sidebar-brand { font-weight: 700; font-size: 15px; line-height: 1.2; }
+    .sidebar-brand small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); }
+    .sidebar-nav {
+      flex: 1;
+      padding: var(--space-3);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow-y: auto;
+    }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 14px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+    .nav-btn:hover { background: var(--surface-subtle); color: var(--ink); }
+    .nav-btn.active {
+      background: var(--brand-soft);
+      color: var(--brand);
+      border-color: var(--brand-border);
+      font-weight: 600;
+    }
+    .nav-btn.cta-nav {
+      background: var(--brand);
+      color: #fff;
+      font-weight: 600;
+      margin-bottom: var(--space-2);
+    }
+    .nav-btn.cta-nav:hover { background: var(--brand-hover); color: #fff; }
+    .nav-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .sidebar-foot {
+      padding: var(--space-3);
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .main-col {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: calc(var(--bottombar-h) + 16px);
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      height: var(--topbar-h);
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 var(--space-4);
+      gap: var(--space-3);
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .topbar-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .conn-pill {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .conn-pill.gas { background: var(--ok-soft); border-color: var(--ok-border); color: var(--ok); }
+
+    .content-area {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: var(--space-4);
+    }
+
+    /* Mobile Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: var(--bottombar-h);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      z-index: 30;
+      padding-bottom: env(safe-area-inset-bottom, 0);
+    }
+    .bottom-nav button {
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 6px 2px;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .bottom-nav button svg { width: 20px; height: 20px; }
+    .bottom-nav button.active { color: var(--brand); font-weight: 700; }
+
+    @media (min-width: 900px) {
+      .sidebar { display: flex; }
+      .main-col { margin-left: var(--sidebar-w); padding-bottom: var(--space-8); }
+      .bottom-nav { display: none; }
+      .content-area { padding: var(--space-6); }
+      .mobile-brand-mark { display: none; }
+    }
+
+    /* ---------- Components ---------- */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      padding: var(--space-5);
+    }
+    .card + .card { margin-top: var(--space-4); }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      margin-bottom: var(--space-4);
+    }
+    .card-title { margin: 0; font-size: 16px; font-weight: 700; }
+    .card-sub { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s, border-color .15s, color .15s, transform .05s;
+      white-space: nowrap;
+    }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+    .btn-sm { min-height: 34px; padding: 5px 11px; font-size: 13px; }
+    .btn-lg { min-height: 46px; padding: 11px 20px; font-size: 15px; }
+    .btn-block { width: 100%; }
+    .btn-primary { background: var(--brand); color: var(--brand-ink); }
+    .btn-primary:hover:not(:disabled) { background: var(--brand-hover); }
+    .btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn-secondary:hover:not(:disabled) { background: var(--surface-subtle); }
+    .btn-soft { background: var(--brand-soft); color: var(--brand); border-color: var(--brand-border); }
+    .btn-soft:hover:not(:disabled) { background: #ccfbf1; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+    .btn-danger-soft { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-border); }
+    .btn-danger-soft:hover:not(:disabled) { background: #fee2e2; }
+    .btn-ghost { background: transparent; color: var(--ink-secondary); }
+    .btn-ghost:hover:not(:disabled) { background: var(--surface-subtle); color: var(--ink); }
+
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: var(--space-4); }
+    .field:last-child { margin-bottom: 0; }
+    .field label { font-size: 13px; font-weight: 600; color: var(--ink-secondary); }
+    .req { color: var(--danger); margin-left: 2px; }
+    .input, .select, .textarea {
+      width: 100%;
+      min-height: 42px;
+      padding: 9px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 14px;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .textarea { min-height: 80px; resize: vertical; line-height: 1.45; }
+    .input:focus, .select:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+    }
+    .field-hint { font-size: 12px; color: var(--muted); }
+    .field-error { font-size: 12px; color: var(--danger); font-weight: 500; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: var(--space-4); }
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: var(--space-4); }
+    @media (min-width: 640px) {
+      .grid-2 { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    /* Alerts */
+    .alert {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      margin-bottom: var(--space-4);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .alert-info { background: var(--brand-soft); border-color: var(--brand-border); color: #115e59; }
+    .alert-warn { background: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
+    .alert-danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
+    .alert-ok { background: var(--ok-soft); border-color: var(--ok-border); color: var(--ok); }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: var(--space-3);
+      margin-bottom: var(--space-5);
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: var(--space-4);
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-label { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+    .kpi-val { font-size: 24px; font-weight: 700; margin-top: 4px; color: var(--ink); line-height: 1.2; }
+    .kpi-val.brand { color: var(--brand); }
+    .kpi-val.warn { color: var(--warn); }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    thead th {
+      background: var(--surface-subtle);
+      color: var(--ink-secondary);
+      font-weight: 600;
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #fafcfd; }
+    th.right, td.right { text-align: right; }
+
+    /* Status Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .st-new { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    .st-wait { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+    .st-paid { background: #f0fdf4; color: #15803d; border-color: #bbf7d0; }
+    .st-ship { background: #eef2ff; color: #4338ca; border-color: #c7d2fe; }
+    .st-done { background: #f0fdfa; color: #0f766e; border-color: #99f6e4; }
+    .st-cancel { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+    .st-default { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 40px var(--space-4);
+      color: var(--muted);
+    }
+    .empty-icon {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto var(--space-3);
+      border-radius: 14px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+    }
+    .empty-state h3 { margin: 0 0 6px; font-size: 16px; color: var(--ink); }
+    .empty-state p { margin: 0 0 var(--space-4); font-size: 13.5px; max-width: 380px; margin-inline: auto; }
+
+    /* Product Cards */
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: var(--space-4);
+    }
+    .product-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-sm);
+    }
+    .product-card.archived { opacity: 0.72; }
+    .product-thumb {
+      aspect-ratio: 16 / 10;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      position: relative;
+    }
+    .product-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .product-body { padding: var(--space-4); flex: 1; display: flex; flex-direction: column; gap: 6px; }
+    .product-name { margin: 0; font-size: 15px; font-weight: 700; }
+    .product-price { font-size: 16px; font-weight: 700; color: var(--brand); }
+    .product-meta { font-size: 12.5px; color: var(--muted); }
+    .product-actions {
+      padding: var(--space-3) var(--space-4);
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      background: var(--surface-subtle);
+    }
+
+    /* Freebie Builder & Picker */
+    .choice-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-3);
+    }
+    .choice-card {
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      transition: border-color .15s, background .15s;
+    }
+    .choice-card.selected {
+      border-color: var(--brand);
+      background: var(--brand-soft);
+    }
+    .choice-card input { accent-color: var(--brand); width: 18px; height: 18px; margin: 0; }
+
+    .fg-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: var(--space-4);
+      background: var(--surface-subtle);
+      margin-bottom: var(--space-3);
+    }
+    .fg-opt-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .opt-thumb-sm {
+      width: 38px;
+      height: 38px;
+      border-radius: 6px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      flex-shrink: 0;
+    }
+
+    /* Order Form Items & Sets */
+    .order-item-box {
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: var(--space-4);
+      background: var(--surface);
+      margin-bottom: var(--space-4);
+    }
+    .set-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: var(--space-3);
+      background: var(--surface-subtle);
+      margin-top: var(--space-3);
+    }
+    .set-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: var(--space-2);
+    }
+    .freebie-group-pick {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+    .freebie-group-pick:first-of-type { margin-top: 0; padding-top: 0; border-top: none; }
+    .opt-pick-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .opt-pick-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 13.5px;
+      transition: border-color .15s, background .15s;
+    }
+    .opt-pick-item.picked {
+      border-color: var(--brand);
+      background: var(--brand-soft);
+      font-weight: 600;
+    }
+    .opt-pick-item input { accent-color: var(--brand); width: 17px; height: 17px; margin: 0; flex-shrink: 0; }
+    .auto-freebie-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: #e2e8f0;
+      color: var(--ink-secondary);
+      font-size: 13px;
+      margin-top: 4px;
+      margin-right: 6px;
+    }
+
+    /* Customer Autocomplete */
+    .ac-wrap { position: relative; }
+    .ac-list {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 100%;
+      z-index: 25;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-lg);
+      margin-top: 4px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .ac-item {
+      width: 100%;
+      text-align: left;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      padding: 10px 12px;
+      cursor: pointer;
+      display: block;
+    }
+    .ac-item:last-child { border-bottom: none; }
+    .ac-item:hover { background: var(--brand-soft); }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      align-items: center;
+      margin-bottom: var(--space-4);
+    }
+    .filter-bar .input, .filter-bar .select { width: auto; min-width: 150px; flex: 1 1 160px; }
+
+    /* Mobile Order Cards vs Desktop Table */
+    .orders-desktop { display: none; }
+    .orders-mobile { display: flex; flex-direction: column; gap: var(--space-3); }
+    @media (min-width: 820px) {
+      .orders-desktop { display: block; }
+      .orders-mobile { display: none; }
+    }
+    .order-m-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: var(--space-4);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      margin-bottom: var(--space-4);
+    }
+    .tab-btn {
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn.active { color: var(--brand); border-bottom-color: var(--brand); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-4);
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 14px;
+      box-shadow: var(--shadow-lg);
+      padding: var(--space-5);
+    }
+    .modal-box.sm { max-width: 440px; }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: var(--space-4);
+    }
+    .modal-head h3 { margin: 0; font-size: 17px; }
+    .modal-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: var(--space-5);
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--border);
+    }
+
+    .code-box {
+      width: 100%;
+      min-height: 260px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: var(--radius-sm);
+      padding: var(--space-4);
+      border: 1px solid #334155;
+      resize: vertical;
+    }
+
+    .img-preview-box {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      flex-wrap: wrap;
+    }
+    .img-preview {
+      width: 84px;
+      height: 84px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+    }
+    .totals-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: var(--space-4);
+    }
+    .totals-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0;
+      font-size: 14px;
+    }
+    .totals-row.grand {
+      border-top: 1px solid var(--border-strong);
+      margin-top: 8px;
+      padding-top: 10px;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--brand);
+    }
+    .hidden { display: none !important; }
+    .flex-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .space-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  </style>
+<style data-link-removed-style>a[data-link-removed],a[href*="zPythonSafez"]:not([onclick]){pointer-events:none!important;cursor:default!important;opacity:.6}</style></head>
+<body>
+  <div id="app"></div>
+  <div id="modal-root"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* ============================================================
+     * 1. SAFE STORAGE & UTILITIES
+     * ============================================================ */
+    const Storage = {
+      get(key, fallback = null) {
+        try {
+          const raw = window.localStorage.getItem(key);
+          return raw === null ? fallback : JSON.parse(raw);
+        } catch { return fallback; }
+      },
+      set(key, val) {
+        try { window.localStorage.setItem(key, JSON.stringify(val)); } catch {}
+      },
+      remove(key) {
+        try { window.localStorage.removeItem(key); } catch {}
+      }
+    };
+
+    const esc = (s) => String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
+    const fmtMoney = (n) => Number(n || 0).toLocaleString('th-TH', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2
+    });
+
+    const todayISO = () => {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    };
+
+    const nowISO = () => new Date().toISOString();
+
+    const statusClass = (st) => {
+      if (st === 'ใหม่') return 'st-new';
+      if (st === 'รอชำระ') return 'st-wait';
+      if (st === 'ชำระแล้ว') return 'st-paid';
+      if (st === 'กำลังจัดส่ง') return 'st-ship';
+      if (st === 'ส่งแล้ว') return 'st-done';
+      if (st === 'ยกเลิก') return 'st-cancel';
+      return 'st-default';
+    };
+
+    const PLACEHOLDER_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160">' +
+      '<rect width="240" height="160" fill="#f1f5f9"/>' +
+      '<path d="M96 62h48a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6H96a6 6 0 0 1-6-6V68a6 6 0 0 1 6-6zm6 28l11-13 9 10 8-9 10 12H102zm6-17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" fill="#94a3b8"/>' +
+      '</svg>'
+    );
+
+    /* ============================================================
+     * 2. IMAGE HELPER (Section 8)
+     * ============================================================ */
+    const ImageHelper = {
+imageUrl(fileId, size = 400) {
+  if (!fileId) return PLACEHOLDER_SVG;
+  if (String(fileId).startsWith('data:')) return fileId;
+  if (String(fileId).startsWith('local_img_')) {
+    const found = LocalDB.getImage(fileId);
+    return found || PLACEHOLDER_SVG;
+  }
+  return `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w${size}`;
+},
+
+
+      async resizeImageFile(file, maxSide = 1280, quality = 0.8) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์รูปได้'));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('ไฟล์ไม่ใช่รูปภาพที่รองรับ'));
+            img.onload = () => {
+              let { width, height } = img;
+              if (width > maxSide || height > maxSide) {
+                if (width >= height) {
+                  height = Math.round(height * (maxSide / width));
+                  width = maxSide;
+                } else {
+                  width = Math.round(width * (maxSide / height));
+                  height = maxSide;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, width, height);
+              ctx.drawImage(img, 0, 0, width, height);
+
+              let q = quality;
+              let dataUrl = canvas.toDataURL('image/jpeg', q);
+              // Target <= ~400 KB (~545,000 base64 chars)
+              while (dataUrl.length > 545000 && q > 0.4) {
+                q = Math.max(0.4, q - 0.1);
+                dataUrl = canvas.toDataURL('image/jpeg', q);
+              }
+              const approxKB = Math.round((dataUrl.length * 3) / 4 / 1024);
+              resolve({ dataUrl, width, height, approxKB });
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+    };
+
+    /* ============================================================
+     * 3. FREEBIE RULES MODULE (Section 5 — shared frontend + API)
+     * ============================================================ */
+    const FreebieRules = {
+      activeOptions(group) {
+        return (group.options || [])
+          .filter(o => o.active !== false)
+          .sort((a, b) => (a.sort || 0) - (b.sort || 0));
+      },
+
+      groupMode(group) {
+        const opts = this.activeOptions(group);
+        if (opts.length === 0) return { mode: 'empty', opts, pickCount: 0 };
+        const pickCount = Math.max(1, Math.min(Number(group.pick_count) || 1, opts.length));
+        if (opts.length === 1 || pickCount >= opts.length) {
+          return { mode: 'auto', opts, pickCount: opts.length };
+        }
+        return {
+          mode: pickCount === 1 ? 'radio' : 'checkbox',
+          opts,
+          pickCount,
+          allowDuplicate: !!group.allow_duplicate
+        };
+      },
+
+      defaultSetFreebies(product) {
+        if (!product || product.freebie_declared !== 'has') return [];
+        const res = [];
+        const groups = (product.freebie_groups || []).slice().sort((a, b) => (a.sort || 0) - (b.sort || 0));
+        for (const g of groups) {
+          const info = this.groupMode(g);
+          if (info.mode === 'auto') {
+            for (const o of info.opts) {
+              res.push({ group_id: g.group_id, option_id: o.option_id, auto: true });
+            }
+          }
+        }
+        return res;
+      },
+
+      validateProductFreebies(prod) {
+        if (prod.freebie_declared !== 'none' && prod.freebie_declared !== 'has') {
+          return 'กรุณาระบุว่าสินค้านี้ "ไม่มีของแถม" หรือ "มีของแถม"';
+        }
+        if (prod.freebie_declared === 'none') return null;
+        const groups = prod.freebie_groups || [];
+        if (groups.length === 0) {
+          return 'สินค้าที่มีของแถมต้องมีกลุ่มของแถมอย่างน้อย 1 กลุ่ม';
+        }
+        for (let i = 0; i < groups.length; i++) {
+          const g = groups[i];
+          if (!String(g.group_name || '').trim()) {
+            return `กรุณากรอกชื่อกลุ่มของแถมลำดับที่ ${i + 1}`;
+          }
+          const activeOpts = this.activeOptions(g);
+          if (activeOpts.length === 0) {
+            return `กลุ่ม "${g.group_name}" ต้องมีตัวเลือกที่ใช้งานอยู่อย่างน้อย 1 อย่าง`;
+          }
+          for (let j = 0; j < activeOpts.length; j++) {
+            if (!String(activeOpts[j].name || '').trim()) {
+              return `กรุณากรอกชื่อตัวเลือกในกลุ่ม "${g.group_name}" ให้ครบ`;
+            }
+          }
+          const pc = Number(g.pick_count);
+          if (!Number.isInteger(pc) || pc < 1 || pc > activeOpts.length) {
+            return `จำนวนที่เลือกได้ในกลุ่ม "${g.group_name}" ต้องอยู่ระหว่าง 1 ถึง ${activeOpts.length}`;
+          }
+        }
+        return null;
+      },
+
+      validateOrderItems(items, productsMap) {
+        if (!Array.isArray(items) || items.length === 0) {
+          return 'กรุณาเพิ่มสินค้าอย่างน้อย 1 รายการ';
+        }
+        for (let idx = 0; idx < items.length; idx++) {
+          const it = items[idx];
+          const prod = productsMap[it.product_id];
+          if (!prod) return `ไม่พบสินค้าในรายการที่ ${idx + 1}`;
+          const qty = Number(it.qty);
+          if (!Number.isInteger(qty) || qty < 1) {
+            return `จำนวนชุดของ "${prod.name}" ต้องเป็นตัวเลขตั้งแต่ 1 ขึ้นไป`;
+          }
+          if (prod.freebie_declared === 'none') continue;
+          const sets = it.sets || [];
+          if (sets.length !== qty) {
+            return `จำนวนชุดของแถมของ "${prod.name}" ไม่ตรงกับจำนวนที่สั่ง (${qty} ชุด)`;
+          }
+          const groups = (prod.freebie_groups || []).slice().sort((a, b) => (a.sort || 0) - (b.sort || 0));
+          for (let s = 0; s < qty; s++) {
+            const setObj = sets[s] || { set_no: s + 1, freebies: [] };
+            const chosen = setObj.freebies || [];
+            for (const g of groups) {
+              const info = this.groupMode(g);
+              const validIds = new Set(info.opts.map(o => o.option_id));
+              const picksInGroup = chosen.filter(f => f.group_id === g.group_id && validIds.has(f.option_id));
+              if (info.mode === 'auto') {
+                if (picksInGroup.length !== info.opts.length) {
+                  return `"${prod.name}" ชุดที่ ${s + 1} ขาดของแถมอัตโนมัติในกลุ่ม "${g.group_name}"`;
+                }
+              } else {
+                if (picksInGroup.length !== info.pickCount) {
+                  return `"${prod.name}" ชุดที่ ${s + 1} กลุ่ม "${g.group_name}" ต้องเลือกให้ครบ ${info.pickCount} อย่าง (เลือกแล้ว ${picksInGroup.length})`;
+                }
+                if (!info.allowDuplicate) {
+                  const unique = new Set(picksInGroup.map(p => p.option_id));
+                  if (unique.size !== picksInGroup.length) {
+                    return `"${prod.name}" ชุดที่ ${s + 1} กลุ่ม "${g.group_name}" ไม่อนุญาตให้เลือกตัวเลือกซ้ำ`;
+                  }
+                }
+              }
+            }
+          }
+        }
+        return null;
+      },
+
+      formatFreebieSummary(orderFreebies) {
+        if (!orderFreebies || orderFreebies.length === 0) return 'ไม่มีของแถม';
+        const bySet = new Map();
+        for (const f of orderFreebies) {
+          const k = Number(f.set_no || 1);
+          if (!bySet.has(k)) bySet.set(k, []);
+          bySet.get(k).push(f.option_name);
+        }
+        const sortedSets = Array.from(bySet.entries()).sort((a, b) => a[0] - b[0]);
+        return sortedSets.map(([setNo, names]) => `ชุดที่ ${setNo}: ${names.join(', ')}`).join(' | ');
+      }
+    };
+
+    /* ============================================================
+     * 4. LOCAL DATABASE (Implements exact Section 4 Data Model)
+     * ============================================================ */
+    const DEFAULT_STATUSES = ['ใหม่', 'รอชำระ', 'ชำระแล้ว', 'กำลังจัดส่ง', 'ส่งแล้ว', 'ยกเลิก'];
+    const DEFAULT_LOCAL_PASSCODE = 'preorder1234';
+    const DB_KEY = 'preorder_tracker_db_v1';
+
+    const LocalDB = {
+      _mem: null,
+      load() {
+        if (this._mem) return this._mem;
+        const saved = Storage.get(DB_KEY, null);
+        if (saved && typeof saved === 'object') {
+          this._mem = saved;
+          return this._mem;
+        }
+        this._mem = {
+          passcode: DEFAULT_LOCAL_PASSCODE,
+          products: [],
+          freebieGroups: [],
+          freebieOptions: [],
+          orders: [],
+          orderItems: [],
+          orderFreebies: [],
+          customers: [],
+          rounds: [],
+          settings: {
+            statuses: [...DEFAULT_STATUSES],
+            default_shipping_fee: 50
+          },
+          images: {},
+          counters: { product: 0, group: 0, option: 0, order: {}, item: 0, freebie: 0, customer: 0, round: 0, image: 0 }
+        };
+        this.save();
+        return this._mem;
+      },
+      save() {
+        if (this._mem) Storage.set(DB_KEY, this._mem);
+      },
+      getImage(id) {
+        const db = this.load();
+        return db.images[id] || null;
+      },
+      nextId(prefix, key, pad = 3) {
+        const db = this.load();
+        db.counters[key] = (db.counters[key] || 0) + 1;
+        return prefix + String(db.counters[key]).padStart(pad, '0');
+      },
+      nextOrderNo() {
+        const db = this.load();
+        const d = new Date();
+        const ym = String(d.getFullYear()).slice(-2) + String(d.getMonth() + 1).padStart(2, '0');
+        if (!db.counters.order) db.counters.order = {};
+        db.counters.order[ym] = (db.counters.order[ym] || 0) + 1;
+        return `PO-${ym}-${String(db.counters.order[ym]).padStart(4, '0')}`;
+      }
+    };
+
+    /* ============================================================
+     * 5. SINGLE API LAYER (Section 2 & 9 — api.js equivalent)
+     *    Switch seamlessly between Local Mode and Google Apps Script
+     * ============================================================ */
+const Config = {
+  get() {
+    return Storage.get('preorder_tracker_cfg_v1', {
+      mode: 'gas',
+      gasUrl: 'AKfycby6cMa98xSmb1rlkmtBdRfAcsDtMmSetArTbLwL6wAdd_5fWsbNNl7MoxqhVxE1CU8w',
+      token: ''
+    });
+  },
+      set(patch) {
+        const cur = this.get();
+        const next = { ...cur, ...patch };
+        Storage.set('preorder_tracker_cfg_v1', next);
+        return next;
+      }
+    };
+
+    const API = {
+      async call(action, payload = {}) {
+        const cfg = Config.get();
+        if (cfg.mode === 'gas' && cfg.gasUrl) {
+          return this._callGAS(cfg.gasUrl, action, cfg.token, payload);
+        }
+        return this._callLocal(action, cfg.token, payload);
+      },
+
+      async _callGAS(url, action, token, payload) {
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action, token, payload })
+          });
+          const json = await res.json();
+          return json;
+        } catch (err) {
+          return { ok: false, error: 'เชื่อมต่อ Google Apps Script ไม่สำเร็จ: ' + (err.message || err) };
+        }
+      },
+
+      async _callLocal(action, token, payload) {
+        const db = LocalDB.load();
+        if (action === 'login') {
+          const pass = String(payload.passcode || '');
+          if (!pass || pass !== db.passcode) {
+            return { ok: false, error: 'รหัสผ่าน (Passcode) ไม่ถูกต้อง' };
+          }
+          return { ok: true, data: { token: pass } };
+        }
+        // Every other action MUST verify token (Acceptance Test #12)
+        if (!token || token !== db.passcode) {
+          return { ok: false, error: 'ไม่ได้รับอนุญาต กรุณาเข้าสู่ระบบใหม่' };
+        }
+
+        const hydrateProducts = () => {
+          const usedProductIds = new Set(db.orderItems.map(i => i.product_id));
+          const usedOptionIds = new Set(db.orderFreebies.map(f => f.option_id));
+          return db.products.map(p => {
+            const groups = db.freebieGroups
+              .filter(g => g.product_id === p.product_id)
+              .sort((a, b) => (a.sort || 0) - (b.sort || 0))
+              .map(g => ({
+                ...g,
+                options: db.freebieOptions
+                  .filter(o => o.group_id === g.group_id)
+                  .sort((a, b) => (a.sort || 0) - (b.sort || 0))
+                  .map(o => ({ ...o, used_in_orders: usedOptionIds.has(o.option_id) }))
+              }));
+            return {
+              ...p,
+              has_orders: usedProductIds.has(p.product_id),
+              freebie_groups: groups
+            };
+          });
+        };
+
+        const hydrateOrder = (ord) => {
+          const items = db.orderItems.filter(i => i.order_no === ord.order_no).map(i => {
+            const freebies = db.orderFreebies.filter(f => f.item_id === i.item_id);
+            return { ...i, freebies };
+          });
+          const allFreebies = db.orderFreebies.filter(f => f.order_no === ord.order_no);
+          return { ...ord, items, freebies: allFreebies };
+        };
+
+        switch (action) {
+          case 'listProducts': {
+            let list = hydrateProducts();
+            if (!payload.includeArchived) {
+              list = list.filter(p => p.status !== 'archived');
+            }
+            if (payload.search) {
+              const q = payload.search.toLowerCase();
+              list = list.filter(p =>
+                p.name.toLowerCase().includes(q) ||
+                (p.sku || '').toLowerCase().includes(q)
+              );
+            }
+            return { ok: true, data: list };
+          }
+
+          case 'saveProduct': {
+            const p = payload.product;
+            if (!p || !String(p.name || '').trim()) {
+              return { ok: false, error: 'กรุณากรอกชื่อสินค้า' };
+            }
+            const price = Number(p.price);
+            if (Number.isNaN(price) || price < 0) {
+              return { ok: false, error: 'กรุณากรอกราคาสินค้าที่ถูกต้อง' };
+            }
+            const err = FreebieRules.validateProductFreebies(p);
+            if (err) return { ok: false, error: err };
+
+            const now = nowISO();
+            let prodId = p.product_id;
+            const existingIdx = db.products.findIndex(x => x.product_id === prodId);
+            if (existingIdx >= 0) {
+              db.products[existingIdx] = {
+                ...db.products[existingIdx],
+                name: p.name.trim(),
+                sku: (p.sku || '').trim(),
+                price,
+                image_id: p.image_id || '',
+                round_id: p.round_id || '',
+                freebie_declared: p.freebie_declared,
+                status: p.status || 'active',
+                note: (p.note || '').trim(),
+                updated_at: now
+              };
+            } else {
+              prodId = LocalDB.nextId('P', 'product', 3);
+              db.products.push({
+                product_id: prodId,
+                name: p.name.trim(),
+                sku: (p.sku || '').trim(),
+                price,
+                image_id: p.image_id || '',
+                round_id: p.round_id || '',
+                freebie_declared: p.freebie_declared,
+                status: 'active',
+                note: (p.note || '').trim(),
+                created_at: now,
+                updated_at: now
+              });
+            }
+
+            // Replace freebie groups/options for this product (does NOT alter snapshots in OrderFreebies)
+            const oldGroupIds = new Set(db.freebieGroups.filter(g => g.product_id === prodId).map(g => g.group_id));
+            db.freebieGroups = db.freebieGroups.filter(g => g.product_id !== prodId);
+            db.freebieOptions = db.freebieOptions.filter(o => !oldGroupIds.has(o.group_id));
+
+            if (p.freebie_declared === 'has') {
+              (p.freebie_groups || []).forEach((g, gi) => {
+                const gid = g.group_id || LocalDB.nextId('G', 'group', 3);
+                db.freebieGroups.push({
+                  group_id: gid,
+                  product_id: prodId,
+                  group_name: g.group_name.trim(),
+                  pick_count: Number(g.pick_count) || 1,
+                  allow_duplicate: !!g.allow_duplicate,
+                  sort: gi + 1
+                });
+                (g.options || []).forEach((o, oi) => {
+                  const oid = o.option_id || LocalDB.nextId('O', 'option', 3);
+                  db.freebieOptions.push({
+                    option_id: oid,
+                    group_id: gid,
+                    name: o.name.trim(),
+                    image_id: o.image_id || '',
+                    active: o.active !== false,
+                    sort: oi + 1
+                  });
+                });
+              });
+            }
+            LocalDB.save();
+            return { ok: true, data: { product_id: prodId } };
+          }
+
+          case 'archiveProduct': {
+            const idx = db.products.findIndex(p => p.product_id === payload.product_id);
+            if (idx < 0) return { ok: false, error: 'ไม่พบสินค้า' };
+            db.products[idx].status = payload.restore ? 'active' : 'archived';
+            db.products[idx].updated_at = nowISO();
+            LocalDB.save();
+            return { ok: true, data: db.products[idx] };
+          }
+
+          case 'listOrders': {
+            let list = db.orders.filter(o => !o.deleted);
+            if (payload.round_id) list = list.filter(o => o.round_id === payload.round_id);
+            if (payload.status) list = list.filter(o => o.status === payload.status);
+            if (payload.statuses && payload.statuses.length) {
+              const sSet = new Set(payload.statuses);
+              list = list.filter(o => sSet.has(o.status));
+            }
+            if (payload.date_from) list = list.filter(o => (o.order_date || '') >= payload.date_from);
+            if (payload.date_to) list = list.filter(o => (o.order_date || '') <= payload.date_to);
+            if (payload.search) {
+              const q = payload.search.toLowerCase().trim();
+              list = list.filter(o =>
+                (o.order_no || '').toLowerCase().includes(q) ||
+                (o.customer_name || '').toLowerCase().includes(q) ||
+                (o.phone || '').toLowerCase().includes(q) ||
+                (o.tracking_no || '').toLowerCase().includes(q)
+              );
+            }
+            list = list.slice().sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+            return { ok: true, data: list.map(hydrateOrder) };
+          }
+
+          case 'getOrder': {
+            const ord = db.orders.find(o => o.order_no === payload.order_no && !o.deleted);
+            if (!ord) return { ok: false, error: 'ไม่พบออเดอร์' };
+            return { ok: true, data: hydrateOrder(ord) };
+          }
+
+          case 'saveOrder': {
+            const cust = payload.customer || {};
+            if (!String(cust.name || '').trim()) return { ok: false, error: 'กรุณากรอกชื่อลูกค้า' };
+            if (!String(cust.phone || '').trim()) return { ok: false, error: 'กรุณากรอกเบอร์โทรลูกค้า' };
+            if (!String(cust.address || '').trim()) return { ok: false, error: 'กรุณากรอกที่อยู่จัดส่ง' };
+
+            const productsMap = {};
+            for (const pr of hydrateProducts()) productsMap[pr.product_id] = pr;
+
+            // Server-side validation of Section 5.2 rules
+            const fbErr = FreebieRules.validateOrderItems(payload.items, productsMap);
+            if (fbErr) return { ok: false, error: fbErr };
+
+            const shipping = Math.max(0, Number(payload.shipping_fee) || 0);
+            const discount = Math.max(0, Number(payload.discount) || 0);
+            const paidAmount = Math.max(0, Number(payload.paid_amount) || 0);
+
+            let itemsSubtotal = 0;
+            const newItems = [];
+            const newFreebies = [];
+
+            const now = nowISO();
+            const isEdit = !!payload.order_no;
+            const orderNo = isEdit ? payload.order_no : LocalDB.nextOrderNo();
+
+            for (const it of payload.items) {
+              const prod = productsMap[it.product_id];
+              const qty = Number(it.qty);
+              const unitPrice = Number(prod.price);
+              const lineTotal = unitPrice * qty;
+              itemsSubtotal += lineTotal;
+              const itemId = LocalDB.nextId('IT', 'item', 4);
+              newItems.push({
+                item_id: itemId,
+                order_no: orderNo,
+                product_id: prod.product_id,
+                product_name: prod.name, // SNAPSHOT
+                unit_price: unitPrice,   // SNAPSHOT
+                qty,
+                line_total: lineTotal
+              });
+
+              if (prod.freebie_declared === 'has') {
+                const groupsMap = {};
+                const optsMap = {};
+                for (const g of prod.freebie_groups) {
+                  groupsMap[g.group_id] = g;
+                  for (const o of g.options) optsMap[o.option_id] = o;
+                }
+                for (const setObj of (it.sets || [])) {
+                  for (const f of (setObj.freebies || [])) {
+                    const g = groupsMap[f.group_id];
+                    const o = optsMap[f.option_id];
+                    if (!g || !o) continue;
+                    newFreebies.push({
+                      id: LocalDB.nextId('OF', 'freebie', 5),
+                      item_id: itemId,
+                      order_no: orderNo,
+                      set_no: Number(setObj.set_no),
+                      group_id: g.group_id,
+                      group_name: g.group_name, // SNAPSHOT
+                      option_id: o.option_id,
+                      option_name: o.name,      // SNAPSHOT
+                      auto: !!f.auto
+                    });
+                  }
+                }
+              }
+            }
+
+            const total = Math.max(0, itemsSubtotal + shipping - discount);
+            const defaultStatus = (db.settings.statuses && db.settings.statuses[0]) || 'ใหม่';
+
+            if (isEdit) {
+              const idx = db.orders.findIndex(o => o.order_no === orderNo);
+              if (idx < 0) return { ok: false, error: 'ไม่พบออเดอร์ที่ต้องการแก้ไข' };
+              db.orders[idx] = {
+                ...db.orders[idx],
+                round_id: payload.round_id || '',
+                order_date: payload.order_date || db.orders[idx].order_date,
+                customer_name: cust.name.trim(),
+                phone: String(cust.phone).trim(),
+                address: cust.address.trim(),
+                channel: (payload.channel || '').trim(),
+                status: payload.status || db.orders[idx].status,
+                shipping_fee: shipping,
+                discount,
+                total,
+                paid_amount: paidAmount,
+                slip_image_id: payload.slip_image_id !== undefined ? payload.slip_image_id : db.orders[idx].slip_image_id,
+                tracking_no: (payload.tracking_no || '').trim(),
+                note: (payload.note || '').trim(),
+                updated_at: now
+              };
+              db.orderItems = db.orderItems.filter(i => i.order_no !== orderNo);
+              db.orderFreebies = db.orderFreebies.filter(f => f.order_no !== orderNo);
+            } else {
+              db.orders.push({
+                order_no: orderNo,
+                round_id: payload.round_id || '',
+                order_date: payload.order_date || todayISO(),
+                customer_name: cust.name.trim(),
+                phone: String(cust.phone).trim(),
+                address: cust.address.trim(),
+                channel: (payload.channel || '').trim(),
+                status: payload.status || defaultStatus,
+                shipping_fee: shipping,
+                discount,
+                total,
+                paid_amount: paidAmount,
+                slip_image_id: payload.slip_image_id || '',
+                tracking_no: (payload.tracking_no || '').trim(),
+                note: (payload.note || '').trim(),
+                deleted: false,
+                created_at: now,
+                updated_at: now
+              });
+            }
+
+            db.orderItems.push(...newItems);
+            db.orderFreebies.push(...newFreebies);
+
+            // Upsert customer for autocomplete (Section 4)
+            const cleanPhone = String(cust.phone).trim();
+            const cIdx = db.customers.findIndex(c => c.phone === cleanPhone);
+            if (cIdx >= 0) {
+              db.customers[cIdx] = {
+                ...db.customers[cIdx],
+                name: cust.name.trim(),
+                address: cust.address.trim()
+              };
+            } else {
+              db.customers.push({
+                customer_id: LocalDB.nextId('C', 'customer', 4),
+                name: cust.name.trim(),
+                phone: cleanPhone,
+                address: cust.address.trim(),
+                note: ''
+              });
+            }
+
+            LocalDB.save();
+            return { ok: true, data: { order_no: orderNo, total } };
+          }
+
+          case 'updateOrderStatus': {
+            const nos = Array.isArray(payload.order_nos) ? payload.order_nos : [payload.order_no];
+            const now = nowISO();
+            let updated = 0;
+            for (const ord of db.orders) {
+              if (nos.includes(ord.order_no) && !ord.deleted) {
+                if (payload.status !== undefined) ord.status = payload.status;
+                if (payload.tracking_no !== undefined) ord.tracking_no = String(payload.tracking_no).trim();
+                if (payload.paid_amount !== undefined) ord.paid_amount = Number(payload.paid_amount) || 0;
+                ord.updated_at = now;
+                updated++;
+              }
+            }
+            LocalDB.save();
+            return { ok: true, data: { updated } };
+          }
+
+          case 'cancelOrder': {
+            const ord = db.orders.find(o => o.order_no === payload.order_no);
+            if (!ord) return { ok: false, error: 'ไม่พบออเดอร์' };
+            if (payload.softDelete) {
+              ord.deleted = true;
+            } else {
+              ord.status = 'ยกเลิก';
+            }
+            ord.updated_at = nowISO();
+            LocalDB.save();
+            return { ok: true, data: { order_no: ord.order_no } };
+          }
+
+          case 'searchCustomers': {
+            const q = String(payload.query || '').toLowerCase().trim();
+            if (!q) return { ok: true, data: [] };
+            const matches = db.customers.filter(c =>
+              c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q)
+            ).slice(0, 8);
+            return { ok: true, data: matches };
+          }
+
+          case 'uploadImage': {
+            const id = LocalDB.nextId('local_img_', 'image', 4);
+            db.images[id] = payload.dataUrl;
+            LocalDB.save();
+            return { ok: true, data: { file_id: id } };
+          }
+
+          case 'getPrivateImage': {
+            const dataUrl = db.images[payload.file_id] || null;
+            if (!dataUrl) return { ok: false, error: 'ไม่พบรูปสลิป' };
+            return { ok: true, data: { dataUrl } };
+          }
+
+          case 'getSummary': {
+            const activeOrders = db.orders.filter(o => !o.deleted && o.status !== 'ยกเลิก');
+            const filtered = payload.round_id
+              ? activeOrders.filter(o => o.round_id === payload.round_id)
+              : activeOrders;
+            const ordSet = new Set(filtered.map(o => o.order_no));
+            const totalSets = db.orderItems
+              .filter(i => ordSet.has(i.order_no))
+              .reduce((s, i) => s + Number(i.qty || 0), 0);
+            const totalSales = filtered.reduce((s, o) => s + Number(o.total || 0), 0);
+            const unpaidCount = filtered.filter(o => o.status === 'ใหม่' || o.status === 'รอชำระ').length;
+            const unshippedCount = filtered.filter(o => o.status !== 'ส่งแล้ว').length;
+
+            // Breakdown by round
+            const roundMap = new Map();
+            for (const r of db.rounds) {
+              roundMap.set(r.round_id, { round_id: r.round_id, name: r.name, status: r.status, orders: 0, sets: 0, sales: 0, unpaid: 0, unshipped: 0 });
+            }
+            for (const o of activeOrders) {
+              const rid = o.round_id || '__none__';
+              if (!roundMap.has(rid)) {
+                roundMap.set(rid, { round_id: rid, name: rid === '__none__' ? 'ไม่ระบุรอบ' : rid, status: '', orders: 0, sets: 0, sales: 0, unpaid: 0, unshipped: 0 });
+              }
+              const row = roundMap.get(rid);
+              row.orders++;
+              row.sales += Number(o.total || 0);
+              if (o.status === 'ใหม่' || o.status === 'รอชำระ') row.unpaid++;
+              if (o.status !== 'ส่งแล้ว') row.unshipped++;
+              const oSets = db.orderItems.filter(i => i.order_no === o.order_no).reduce((s, i) => s + Number(i.qty || 0), 0);
+              row.sets += oSets;
+            }
+
+            return {
+              ok: true,
+              data: {
+                order_count: filtered.length,
+                total_sets: totalSets,
+                total_sales: totalSales,
+                unpaid_count: unpaidCount,
+                unshipped_count: unshippedCount,
+                by_round: Array.from(roundMap.values())
+              }
+            };
+          }
+
+          case 'exportData': {
+            const res = await this._callLocal('listOrders', token, payload);
+            return res;
+          }
+
+          case 'getSettings': {
+            return {
+              ok: true,
+              data: {
+                settings: db.settings,
+                rounds: db.rounds
+              }
+            };
+          }
+
+          case 'saveSettings': {
+            if (Array.isArray(payload.statuses) && payload.statuses.length > 0) {
+              db.settings.statuses = payload.statuses.map(s => String(s).trim()).filter(Boolean);
+            }
+            if (payload.default_shipping_fee !== undefined) {
+              db.settings.default_shipping_fee = Math.max(0, Number(payload.default_shipping_fee) || 0);
+            }
+            LocalDB.save();
+            return { ok: true, data: db.settings };
+          }
+
+          case 'saveRound': {
+            const r = payload.round;
+            if (!r || !String(r.name || '').trim()) return { ok: false, error: 'กรุณากรอกชื่อรอบพรีออเดอร์' };
+            if (r.round_id) {
+              const idx = db.rounds.findIndex(x => x.round_id === r.round_id);
+              if (idx >= 0) {
+                db.rounds[idx] = { ...db.rounds[idx], ...r, name: r.name.trim() };
+              }
+            } else {
+              db.rounds.push({
+                round_id: LocalDB.nextId('R', 'round', 2),
+                name: r.name.trim(),
+                open_date: r.open_date || todayISO(),
+                close_date: r.close_date || '',
+                status: r.status || 'open'
+              });
+            }
+            LocalDB.save();
+            return { ok: true, data: db.rounds };
+          }
+
+          case 'changePasscode': {
+            const nextPass = String(payload.new_passcode || '').trim();
+            if (nextPass.length < 12) {
+              return { ok: false, error: 'Passcode ควรยาวอย่างน้อย 12 ตัวอักษร (ตามมาตรฐานความปลอดภัย)' };
+            }
+            db.passcode = nextPass;
+            LocalDB.save();
+            Config.set({ token: nextPass });
+            return { ok: true, data: { updated: true } };
+          }
+
+          default:
+            return { ok: false, error: `ไม่รู้จัก action: ${action}` };
+        }
+      }
+    };
+
+    /* ============================================================
+     * 6. EXCEL EXPORTER (Section 7 — 5 sheets with ExcelJS)
+     * ============================================================ */
+    const ExcelExporter = {
+      buildSheetsData(orders) {
+        // Sheet 1: รายการสั่งซื้อ
+        const sheet1 = orders.map(o => {
+          const prodSummary = (o.items || []).map(i => `${i.product_name} × ${i.qty}`).join(', ');
+          const freebieSummary = FreebieRules.formatFreebieSummary(o.freebies || []);
+          return {
+            order_no: o.order_no,
+            order_date: o.order_date,
+            customer_name: o.customer_name,
+            phone: String(o.phone || ''),
+            address: o.address,
+            products: prodSummary,
+            freebies: freebieSummary,
+            total: Number(o.total || 0),
+            status: o.status,
+            tracking_no: o.tracking_no || ''
+          };
+        });
+
+        // Sheet 2: รายละเอียดสินค้า
+        const sheet2 = [];
+        for (const o of orders) {
+          for (const i of (o.items || [])) {
+            sheet2.push({
+              order_no: o.order_no,
+              product_name: i.product_name,
+              qty: Number(i.qty || 0),
+              unit_price: Number(i.unit_price || 0),
+              line_total: Number(i.line_total || 0)
+            });
+          }
+        }
+
+        // Sheet 3: สรุปสินค้า
+        const prodAgg = new Map();
+        for (const row of sheet2) {
+          if (!prodAgg.has(row.product_name)) {
+            prodAgg.set(row.product_name, { product_name: row.product_name, qty: 0, sales: 0 });
+          }
+          const a = prodAgg.get(row.product_name);
+          a.qty += row.qty;
+          a.sales += row.line_total;
+        }
+        const sheet3 = Array.from(prodAgg.values()).sort((a, b) => b.qty - a.qty);
+
+        // Sheet 4: สรุปของแถม
+        const fbAgg = new Map();
+        for (const o of orders) {
+          const itemMap = {};
+          for (const i of (o.items || [])) itemMap[i.item_id] = i.product_name;
+          for (const f of (o.freebies || [])) {
+            const pName = itemMap[f.item_id] || '';
+            const key = `${pName}||${f.group_name}||${f.option_name}`;
+            if (!fbAgg.has(key)) {
+              fbAgg.set(key, { product_name: pName, group_name: f.group_name, option_name: f.option_name, count: 0 });
+            }
+            fbAgg.get(key).count += 1;
+          }
+        }
+        const sheet4 = Array.from(fbAgg.values()).sort((a, b) =>
+          a.product_name.localeCompare(b.product_name) || a.group_name.localeCompare(b.group_name) || b.count - a.count
+        );
+
+        // Sheet 5: ที่อยู่จัดส่ง
+        const sheet5 = orders.map(o => {
+          const itemsStr = (o.items || []).map(i => `${i.product_name} × ${i.qty}`).join(', ');
+          const fbStr = FreebieRules.formatFreebieSummary(o.freebies || []);
+          const boxContents = fbStr === 'ไม่มีของแถม' ? itemsStr : `${itemsStr}\nของแถม: ${fbStr}`;
+          return {
+            order_no: o.order_no,
+            customer_name: o.customer_name,
+            phone: String(o.phone || ''),
+            address: o.address,
+            box_contents: boxContents
+          };
+        });
+
+        return { sheet1, sheet2, sheet3, sheet4, sheet5 };
+      },
+
+      async downloadWorkbook(orders, roundLabel = 'all') {
+        if (typeof window.ExcelJS === 'undefined') {
+          throw new Error('ไม่สามารถโหลดไลบรารี ExcelJS จาก CDN ได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต');
+        }
+        const { sheet1, sheet2, sheet3, sheet4, sheet5 } = this.buildSheetsData(orders);
+        const wb = new window.ExcelJS.Workbook();
+        wb.creator = 'Pre-Order Tracker';
+        wb.created = new Date();
+
+        const styleSheet = (ws, cols, rows, moneyCols = [], textCols = []) => {
+          ws.columns = cols;
+          ws.views = [{ state: 'frozen', ySplit: 1 }];
+          rows.forEach(r => ws.addRow(r));
+          const headerRow = ws.getRow(1);
+          headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+          headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F766E' } };
+          headerRow.alignment = { vertical: 'middle', horizontal: 'left' };
+          headerRow.height = 24;
+
+          ws.eachRow((row, rowNumber) => {
+            if (rowNumber === 1) return;
+            row.alignment = { vertical: 'top', wrapText: true };
+            for (const cKey of moneyCols) {
+              const cell = row.getCell(cKey);
+              cell.numFmt = '#,##0.00';
+              cell.alignment = { vertical: 'top', horizontal: 'right' };
+            }
+            for (const cKey of textCols) {
+              const cell = row.getCell(cKey);
+              cell.numFmt = '@';
+              cell.value = String(cell.value ?? '');
+            }
+          });
+          ws.autoFilter = {
+            from: { row: 1, column: 1 },
+            to: { row: Math.max(1, rows.length + 1), column: cols.length }
+          };
+        };
+
+        const ws1 = wb.addWorksheet('รายการสั่งซื้อ');
+        styleSheet(ws1, [
+          { header: 'เลขออเดอร์', key: 'order_no', width: 16 },
+          { header: 'วันที่', key: 'order_date', width: 13 },
+          { header: 'ชื่อลูกค้า', key: 'customer_name', width: 22 },
+          { header: 'เบอร์โทร', key: 'phone', width: 15 },
+          { header: 'ที่อยู่', key: 'address', width: 34 },
+          { header: 'สรุปสินค้า', key: 'products', width: 28 },
+          { header: 'สรุปของแถม', key: 'freebies', width: 38 },
+          { header: 'ยอดรวม', key: 'total', width: 14 },
+          { header: 'สถานะ', key: 'status', width: 14 },
+          { header: 'เลขพัสดุ', key: 'tracking_no', width: 18 }
+        ], sheet1, ['total'], ['phone', 'tracking_no']);
+
+        const ws2 = wb.addWorksheet('รายละเอียดสินค้า');
+        styleSheet(ws2, [
+          { header: 'เลขออเดอร์', key: 'order_no', width: 16 },
+          { header: 'สินค้า', key: 'product_name', width: 30 },
+          { header: 'จำนวนชุด', key: 'qty', width: 12 },
+          { header: 'ราคา', key: 'unit_price', width: 14 },
+          { header: 'ยอดรวมรายการ', key: 'line_total', width: 16 }
+        ], sheet2, ['unit_price', 'line_total'], []);
+
+        const ws3 = wb.addWorksheet('สรุปสินค้า');
+        styleSheet(ws3, [
+          { header: 'สินค้า', key: 'product_name', width: 32 },
+          { header: 'จำนวนชุดรวม', key: 'qty', width: 15 },
+          { header: 'ยอดขายรวม', key: 'sales', width: 16 }
+        ], sheet3, ['sales'], []);
+
+        const ws4 = wb.addWorksheet('สรุปของแถม');
+        styleSheet(ws4, [
+          { header: 'สินค้า', key: 'product_name', width: 28 },
+          { header: 'กลุ่ม', key: 'group_name', width: 20 },
+          { header: 'ตัวเลือก', key: 'option_name', width: 26 },
+          { header: 'จำนวนที่ต้องเตรียม', key: 'count', width: 18 }
+        ], sheet4, [], []);
+
+        const ws5 = wb.addWorksheet('ที่อยู่จัดส่ง');
+        styleSheet(ws5, [
+          { header: 'เลขออเดอร์', key: 'order_no', width: 16 },
+          { header: 'ชื่อผู้รับ', key: 'customer_name', width: 22 },
+          { header: 'เบอร์โทร', key: 'phone', width: 15 },
+          { header: 'ที่อยู่จัดส่ง', key: 'address', width: 38 },
+          { header: 'ของในกล่อง', key: 'box_contents', width: 42 }
+        ], sheet5, [], ['phone']);
+
+        const buf = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const dateStr = todayISO().replace(/-/g, '');
+        const safeRound = String(roundLabel || 'all').replace(/[^a-zA-Z0-9ก-๙_-]/g, '_');
+        const filename = `preorder_${safeRound}_${dateStr}.xlsx`;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        return filename;
+      }
+    };
+
+    /* ============================================================
+     * 7. GOOGLE APPS SCRIPT TEMPLATE (Section 9, 10, 12)
+     * ============================================================ */
+    const GAS_CODE_TEMPLATE = `/**
+ * Pre-Order Tracker — Google Apps Script Backend (Code.gs)
+ * 1. สร้าง Google Sheets เปล่า -> Extensions -> Apps Script -> วางโค้ดนี้
+ * 2. ไปที่ Project Settings -> Script Properties -> เพิ่ม PASSCODE (ยาว >= 12 ตัวอักษร)
+ * 3. รันฟังก์ชัน setup() 1 ครั้งเพื่อสร้างชีตและโฟลเดอร์ Drive
+ * 4. Deploy -> New deployment -> Web app (Execute as: Me / Who has access: Anyone)
+ */
+const FOLDER_ROOT = 'PreOrderApp';
+
+function setup() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const schemas = {
+    Products: ['product_id','name','sku','price','image_id','round_id','freebie_declared','status','note','created_at','updated_at'],
+    FreebieGroups: ['group_id','product_id','group_name','pick_count','allow_duplicate','sort'],
+    FreebieOptions: ['option_id','group_id','name','image_id','active','sort'],
+    Orders: ['order_no','round_id','order_date','customer_name','phone','address','channel','status','shipping_fee','discount','total','paid_amount','slip_image_id','tracking_no','note','deleted','created_at','updated_at'],
+    OrderItems: ['item_id','order_no','product_id','product_name','unit_price','qty','line_total'],
+    OrderFreebies: ['id','item_id','order_no','set_no','group_id','group_name','option_id','option_name','auto'],
+    Customers: ['customer_id','name','phone','address','note'],
+    Rounds: ['round_id','name','open_date','close_date','status'],
+    Settings: ['key','value']
+  };
+  Object.keys(schemas).forEach(name => {
+    let sh = ss.getSheetByName(name);
+    if (!sh) sh = ss.insertSheet(name);
+    if (sh.getLastRow() === 0) sh.appendRow(schemas[name]);
+  });
+  getOrCreateSubfolder('products');
+  getOrCreateSubfolder('freebies');
+  getOrCreateSubfolder('slips');
+}
+
+function getOrCreateSubfolder(sub) {
+  let root;
+  const it = DriveApp.getFoldersByName(FOLDER_ROOT);
+  root = it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER_ROOT);
+  const sit = root.getFoldersByName(sub);
+  return sit.hasNext() ? sit.next() : root.createFolder(sub);
+}
+
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    const req = JSON.parse(e.postData.contents || '{}');
+    const { action, token, payload } = req;
+    const expected = PropertiesService.getScriptProperties().getProperty('PASSCODE');
+    if (!expected) return jsonOut({ ok: false, error: 'ยังไม่ได้ตั้งค่า PASSCODE ใน Script Properties' });
+
+    if (action === 'login') {
+      if (payload && payload.passcode === expected) return jsonOut({ ok: true, data: { token: expected } });
+      return jsonOut({ ok: false, error: 'รหัสผ่านไม่ถูกต้อง' });
+    }
+    if (token !== expected) return jsonOut({ ok: false, error: 'ไม่ได้รับอนุญาต' });
+
+    if (action === 'uploadImage') {
+      const folder = getOrCreateSubfolder(payload.folder || 'products');
+      const base64 = String(payload.dataUrl || '').split(',')[1] || '';
+      const blob = Utilities.newBlob(Utilities.base64Decode(base64), 'image/jpeg', (payload.name || 'img') + '.jpg');
+      const file = folder.createFile(blob);
+      if (payload.folder !== 'slips') {
+        file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      }
+      return jsonOut({ ok: true, data: { file_id: file.getId() } });
+    }
+
+    if (action === 'getPrivateImage') {
+      const file = DriveApp.getFileById(payload.file_id);
+      const b64 = Utilities.base64Encode(file.getBlob().getBytes());
+      return jsonOut({ ok: true, data: { dataUrl: 'data:' + file.getMimeType() + ';base64,' + b64 } });
+    }
+
+    // ตัวอย่าง LockService สำหรับออกเลขออเดอร์ไม่ให้ซ้ำเมื่อบันทึกพร้อมกัน
+    const lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try {
+      // อ่านชีตด้วย getDataRange().getValues() และเขียนด้วย setValues()
+      return jsonOut({ ok: false, error: 'เพิ่ม handler สำหรับ action: ' + action + ' ใน Code.gs' });
+    } finally {
+      lock.releaseLock();
+    }
+  } catch (err) {
+    return jsonOut({ ok: false, error: String(err) });
+  }
+}`;
+
+    /* ============================================================
+     * 8. APPLICATION STATE & ICONS
+     * ============================================================ */
+    const ICONS = {
+      dash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>',
+      plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
+      orders: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>',
+      products: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"/></svg>',
+      excel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13l4 4M12 13l-4 4"/></svg>',
+      settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
+    };
+
+    const DRAFT_KEY = 'preorder_order_draft_v1';
+
+    const State = {
+      authed: false,
+      view: 'dashboard', // dashboard | order-form | orders | products | export | settings
+      settings: { statuses: [...DEFAULT_STATUSES], default_shipping_fee: 50 },
+      rounds: [],
+      products: [],
+      orders: [],
+      summary: null,
+
+      // UI filters & sub-states
+      dashRound: '',
+      prodSearch: '',
+      prodShowArchived: false,
+      editingProduct: null, // null | product form object
+      prodAlert: null,
+
+      orderForm: null, // active order form draft
+      orderFormAlert: null,
+      customerMatches: [],
+
+      ordersFilter: { search: '', round_id: '', status: '', date_from: '', date_to: '' },
+      selectedOrders: new Set(),
+      ordersAlert: null,
+
+      exportFilter: { round_id: '', date_from: '', date_to: '', statuses: [] },
+      exportOrders: [],
+      exportPreviewTab: 'sheet1',
+      exportAlert: null,
+
+      settingsAlert: null,
+      authMode: 'local',
+      authError: ''
+    };
+
+    /* ============================================================
+     * 9. MODAL HELPER (No alert/confirm/prompt)
+     * ============================================================ */
+    function showModal(html, small = false) {
+      const root = document.getElementById('modal-root');
+      root.innerHTML = `
+        <div class="modal-backdrop" id="modal-backdrop">
+          <div class="modal-box ${small ? 'sm' : ''}" role="dialog" aria-modal="true">
+            ${html}
+          </div>
+        </div>`;
+      document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-backdrop') closeModal();
+      });
+    }
+
+    function closeModal() {
+      document.getElementById('modal-root').innerHTML = '';
+    }
+
+    function confirmAction({ title, message, confirmText = 'ยืนยัน', danger = false, onConfirm }) {
+      showModal(`
+        <div class="modal-head">
+          <h3>${esc(title)}</h3>
+          <button type="button" class="btn btn-ghost btn-sm" id="m-close">✕</button>
+        </div>
+        <p style="margin:0;color:var(--ink-secondary);font-size:14px;">${esc(message)}</p>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-secondary" id="m-cancel">ยกเลิก</button>
+          <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" id="m-ok">${esc(confirmText)}</button>
+        </div>
+      `, true);
+      document.getElementById('m-close').onclick = closeModal;
+      document.getElementById('m-cancel').onclick = closeModal;
+      document.getElementById('m-ok').onclick = async () => {
+        closeModal();
+        await onConfirm();
+      };
+    }
+
+    /* ============================================================
+     * 10. DATA LOADERS & NAVIGATION
+     * ============================================================ */
+    async function bootstrapData() {
+      const [sRes, pRes] = await Promise.all([
+        API.call('getSettings'),
+        API.call('listProducts', { includeArchived: true })
+      ]);
+      if (sRes.ok) {
+        State.settings = sRes.data.settings || State.settings;
+        State.rounds = sRes.data.rounds || [];
+        if (State.exportFilter.statuses.length === 0) {
+          State.exportFilter.statuses = State.settings.statuses.filter(s => s !== 'ยกเลิก');
+        }
+      }
+      if (pRes.ok) State.products = pRes.data || [];
+    }
+
+    async function navigate(view, opts = {}) {
+      State.view = view;
+      State.prodAlert = null;
+      State.orderFormAlert = null;
+      State.ordersAlert = null;
+      State.exportAlert = null;
+      State.settingsAlert = null;
+
+      await bootstrapData();
+
+      if (view === 'dashboard') {
+        const res = await API.call('getSummary', { round_id: State.dashRound });
+        if (res.ok) State.summary = res.data;
+      } else if (view === 'products') {
+        if (opts.openNew) {
+          openProductForm(null);
+        }
+      } else if (view === 'order-form') {
+        if (opts.editOrderNo) {
+          const res = await API.call('getOrder', { order_no: opts.editOrderNo });
+          if (res.ok) initOrderFormFromExisting(res.data);
+        } else if (!State.orderForm || opts.reset) {
+          initNewOrderForm();
+        }
+      } else if (view === 'orders') {
+        await loadOrders();
+      } else if (view === 'export') {
+        await loadExportPreview();
+      }
+
+      render();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    async function loadOrders() {
+      const res = await API.call('listOrders', State.ordersFilter);
+      if (res.ok) {
+        State.orders = res.data || [];
+        const valid = new Set(State.orders.map(o => o.order_no));
+        for (const no of Array.from(State.selectedOrders)) {
+          if (!valid.has(no)) State.selectedOrders.delete(no);
+        }
+      }
+    }
+
+    async function loadExportPreview() {
+      const res = await API.call('exportData', State.exportFilter);
+      if (res.ok) State.exportOrders = res.data || [];
+    }
+
+    /* ============================================================
+     * 11. AUTH VIEW
+     * ============================================================ */
+    function renderAuth() {
+      const cfg = Config.get();
+      const isGas = State.authMode === 'gas';
+      return `
+        <div class="auth-wrap">
+          <div class="auth-card">
+            <div class="auth-logo">
+              <div class="logo-mark">PO</div>
+              <div>
+                <h1 class="auth-title">Pre-Order Tracker</h1>
+                <p class="auth-sub">ระบบจดบันทึกและสรุปงานขายพรีออเดอร์</p>
+              </div>
+            </div>
+
+            <div class="mode-pills">
+              <button type="button" class="mode-pill ${!isGas ? 'active' : ''}" data-auth-mode="local">ใช้งานบนเครื่องนี้</button>
+              <button type="button" class="mode-pill ${isGas ? 'active' : ''}" data-auth-mode="gas">Google Apps Script</button>
+            </div>
+
+            ${State.authError ? `<div class="alert alert-danger"><span>${esc(State.authError)}</span></div>` : ''}
+
+            <form id="login-form">
+              ${isGas ? `
+                <div class="field">
+                  <label>Apps Script Web App URL (/exec)<span class="req">*</span></label>
+                  <input class="input" type="url" id="auth-gas-url" required placeholder="about:invalid#zPythonSafez" value="${esc(cfg.gasUrl || '')}">
+                </div>
+              ` : `
+                <div class="alert alert-info" style="margin-bottom:16px;">
+                  <span>โหมดใช้งานบนเครื่อง: รหัสผ่านเริ่มต้นคือ <strong>${esc(DEFAULT_LOCAL_PASSCODE)}</strong> (เปลี่ยนได้ในหน้าตั้งค่า)</span>
+                </div>
+              `}
+              <div class="field">
+                <label>รหัสผ่าน (Passcode)<span class="req">*</span></label>
+                <input class="input" type="password" id="auth-passcode" required autocomplete="current-password" placeholder="กรอก passcode เพื่อเข้าใช้งาน" value="${!isGas ? esc(DEFAULT_LOCAL_PASSCODE) : ''}">
+              </div>
+              <button type="submit" class="btn btn-primary btn-lg btn-block" id="auth-submit">เข้าสู่ระบบ</button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindAuth() {
+      document.querySelectorAll('[data-auth-mode]').forEach(btn => {
+        btn.onclick = () => {
+          State.authMode = btn.dataset.authMode;
+          State.authError = '';
+          render();
+        };
+      });
+      const form = document.getElementById('login-form');
+      if (form) {
+        form.onsubmit = async (e) => {
+          e.preventDefault();
+          const pass = document.getElementById('auth-passcode').value.trim();
+          const gasUrl = State.authMode === 'gas' ? document.getElementById('auth-gas-url').value.trim() : '';
+          Config.set({ mode: State.authMode, gasUrl });
+          const btn = document.getElementById('auth-submit');
+          btn.disabled = true;
+          btn.textContent = 'กำลังตรวจสอบ...';
+          const res = await API.call('login', { passcode: pass });
+          if (!res.ok) {
+            State.authError = res.error || 'เข้าสู่ระบบไม่สำเร็จ';
+            render();
+            return;
+          }
+          Config.set({ token: res.data.token });
+          State.authed = true;
+          State.authError = '';
+          await navigate('dashboard');
+        };
+      }
+    }
+
+    /* ============================================================
+     * 12. DASHBOARD VIEW (Section 6.2)
+     * ============================================================ */
+    function renderDashboard() {
+      const s = State.summary || { order_count: 0, total_sets: 0, total_sales: 0, unpaid_count: 0, unshipped_count: 0, by_round: [] };
+      const roundOpts = State.rounds.map(r =>
+        `<option value="${esc(r.round_id)}" ${State.dashRound === r.round_id ? 'selected' : ''}>${esc(r.name)}</option>`
+      ).join('');
+
+      return `
+        <div class="space-between" style="margin-bottom:16px;">
+          <div>
+            <h2 style="margin:0;font-size:20px;">ภาพรวมพรีออเดอร์</h2>
+            <p class="card-sub">สรุปยอดขายและสถานะออเดอร์ (ไม่รวมออเดอร์ที่ยกเลิก)</p>
+          </div>
+          <div class="flex-row">
+            <select class="select" id="dash-round-filter" style="min-width:180px;">
+              <option value="">ทุกรอบพรีออเดอร์</option>
+              ${roundOpts}
+            </select>
+            <button type="button" class="btn btn-primary" id="dash-new-order">+ สร้างออเดอร์</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">จำนวนออเดอร์</div>
+            <div class="kpi-val num">${fmtMoney(s.order_count)}</div>
+            <div class="kpi-sub">รายการ</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">จำนวนชุดรวม</div>
+            <div class="kpi-val num">${fmtMoney(s.total_sets)}</div>
+            <div class="kpi-sub">ชุด</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">ยอดขายรวม</div>
+            <div class="kpi-val num brand">฿${fmtMoney(s.total_sales)}</div>
+            <div class="kpi-sub">บาท</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">ยังไม่ชำระ</div>
+            <div class="kpi-val num ${s.unpaid_count > 0 ? 'warn' : ''}">${fmtMoney(s.unpaid_count)}</div>
+            <div class="kpi-sub">ออเดอร์ (ใหม่ / รอชำระ)</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">ยังไม่จัดส่ง</div>
+            <div class="kpi-val num ${s.unshipped_count > 0 ? 'warn' : ''}">${fmtMoney(s.unshipped_count)}</div>
+            <div class="kpi-sub">ออเดอร์ที่ยังไม่ส่งแล้ว</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">สรุปแยกตามรอบพรีออเดอร์</h3>
+              <p class="card-sub">ยอดสั่งซื้อและสถานะคงค้างในแต่ละรอบ</p>
+            </div>
+          </div>
+          ${s.by_round.length === 0 ? `
+            <div class="empty-state">
+              <div class="empty-icon">${ICONS.orders}</div>
+              <h3>ยังไม่มีข้อมูลออเดอร์</h3>
+              <p>เริ่มต้นด้วยการสร้างสินค้าและกำหนดของแถม จากนั้นบันทึกออเดอร์แรกของคุณ</p>
+              <button type="button" class="btn btn-primary" id="dash-go-products">ไปที่หน้าสินค้า</button>
+            </div>
+          ` : `
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>รอบพรีออเดอร์</th>
+                    <th class="right">ออเดอร์</th>
+                    <th class="right">จำนวนชุด</th>
+                    <th class="right">ยอดขายรวม</th>
+                    <th class="right">ยังไม่ชำระ</th>
+                    <th class="right">ยังไม่ส่ง</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${s.by_round.map(r => `
+                    <tr>
+                      <td><strong>${esc(r.name)}</strong></td>
+                      <td class="right num">${fmtMoney(r.orders)}</td>
+                      <td class="right num">${fmtMoney(r.sets)}</td>
+                      <td class="right num">฿${fmtMoney(r.sales)}</td>
+                      <td class="right num">${fmtMoney(r.unpaid)}</td>
+                      <td class="right num">${fmtMoney(r.unshipped)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function bindDashboard() {
+      const sel = document.getElementById('dash-round-filter');
+      if (sel) {
+        sel.onchange = async () => {
+          State.dashRound = sel.value;
+          const res = await API.call('getSummary', { round_id: State.dashRound });
+          if (res.ok) State.summary = res.data;
+          render();
+        };
+      }
+      const btnNew = document.getElementById('dash-new-order');
+      if (btnNew) btnNew.onclick = () => navigate('order-form');
+      const btnProd = document.getElementById('dash-go-products');
+      if (btnProd) btnProd.onclick = () => navigate('products', { openNew: true });
+    }
+
+    /* ============================================================
+     * 13. PRODUCTS VIEW & FREEBIE BUILDER (Section 5.1 & 6.3)
+     * ============================================================ */
+    function openProductForm(existing) {
+      if (existing) {
+        State.editingProduct = JSON.parse(JSON.stringify(existing));
+      } else {
+        State.editingProduct = {
+          product_id: '',
+          name: '',
+          sku: '',
+          price: '',
+          image_id: '',
+          round_id: State.rounds.find(r => r.status === 'open')?.round_id || '',
+          freebie_declared: '', // MUST explicitly choose 'none' or 'has' (Acceptance Test #2)
+          note: '',
+          has_orders: false,
+          freebie_groups: []
+        };
+      }
+      State.prodAlert = null;
+    }
+
+    function renderProducts() {
+      if (State.editingProduct) return renderProductForm();
+
+      const filtered = State.products.filter(p => {
+        if (!State.prodShowArchived && p.status === 'archived') return false;
+        if (State.prodSearch) {
+          const q = State.prodSearch.toLowerCase();
+          return p.name.toLowerCase().includes(q) || (p.sku || '').toLowerCase().includes(q);
+        }
+        return true;
+      });
+
+      return `
+        <div class="space-between" style="margin-bottom:16px;">
+          <div>
+            <h2 style="margin:0;font-size:20px;">จัดการสินค้าและของแถม</h2>
+            <p class="card-sub">สร้างสินค้า กำหนดราคา รูปภาพ และกติกาของแถมแต่ละกลุ่ม</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-add-product">+ เพิ่มสินค้าใหม่</button>
+        </div>
+
+        ${State.prodAlert ? `<div class="alert alert-${State.prodAlert.type}"><span>${esc(State.prodAlert.text)}</span></div>` : ''}
+
+        <div class="filter-bar">
+          <input class="input" type="search" id="prod-search" placeholder="ค้นหาชื่อสินค้า หรือรหัส SKU..." value="${esc(State.prodSearch)}">
+          <label class="flex-row" style="font-size:13.5px;cursor:pointer;">
+            <input type="checkbox" id="prod-show-archived" ${State.prodShowArchived ? 'checked' : ''} style="width:16px;height:16px;accent-color:var(--brand);">
+            แสดงสินค้าที่เก็บถาวร
+          </label>
+        </div>
+
+        ${filtered.length === 0 ? `
+          <div class="card">
+            <div class="empty-state">
+              <div class="empty-icon">${ICONS.products}</div>
+              <h3>${State.products.length === 0 ? 'ยังไม่มีสินค้าในระบบ' : 'ไม่พบสินค้าที่ค้นหา'}</h3>
+              <p>${State.products.length === 0 ? 'สร้างสินค้าชิ้นแรกพร้อมกำหนดว่ามีของแถมหรือไม่ เพื่อเริ่มรับพรีออเดอร์' : 'ลองเปลี่ยนคำค้นหาหรือเปิดดูสินค้าที่เก็บถาวร'}</p>
+              ${State.products.length === 0 ? '<button type="button" class="btn btn-primary" id="btn-add-product-empty">+ เพิ่มสินค้าแรก</button>' : ''}
+            </div>
+          </div>
+        ` : `
+          <div class="product-grid">
+            ${filtered.map(p => {
+              const fbText = p.freebie_declared === 'none'
+                ? 'ไม่มีของแถม'
+                : (p.freebie_groups || []).map(g => {
+                    const info = FreebieRules.groupMode(g);
+                    return info.mode === 'auto'
+                      ? `${g.group_name} (แถมอัตโนมัติ ${info.opts.length})`
+                      : `${g.group_name} (เลือก ${info.pickCount}/${info.opts.length})`;
+                  }).join(' · ');
+              return `
+                <div class="product-card ${p.status === 'archived' ? 'archived' : ''}">
+                  <div class="product-thumb">
+                    <img src="${esc(ImageHelper.imageUrl(p.image_id, 500))}" alt="${esc(p.name)}" loading="lazy">
+                  </div>
+                  <div class="product-body">
+                    <div class="space-between">
+                      <h3 class="product-name">${esc(p.name)}</h3>
+                      ${p.status === 'archived' ? '<span class="badge st-default">เก็บถาวร</span>' : ''}
+                    </div>
+                    <div class="product-price num">฿${fmtMoney(p.price)} / ชุด</div>
+                    ${p.sku ? `<div class="product-meta">SKU: ${esc(p.sku)}</div>` : ''}
+                    <div class="product-meta">ของแถม: ${esc(fbText)}</div>
+                  </div>
+                  <div class="product-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" data-edit-prod="${esc(p.product_id)}">แก้ไข</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-archive-prod="${esc(p.product_id)}" data-restore="${p.status === 'archived' ? '1' : '0'}">
+                      ${p.status === 'archived' ? 'นำกลับมาใช้' : 'เก็บถาวร'}
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `}
+      `;
+    }
+
+    function renderProductForm() {
+      const p = State.editingProduct;
+      const isEdit = !!p.product_id;
+      const roundOpts = State.rounds.map(r =>
+        `<option value="${esc(r.round_id)}" ${p.round_id === r.round_id ? 'selected' : ''}>${esc(r.name)}</option>`
+      ).join('');
+
+      return `
+        <div class="space-between" style="margin-bottom:16px;">
+          <div>
+            <h2 style="margin:0;font-size:20px;">${isEdit ? 'แก้ไขสินค้า' : 'เพิ่มสินค้าใหม่'}</h2>
+            <p class="card-sub">กำหนดข้อมูลสินค้า รูปภาพ และกติกาของแถม</p>
+          </div>
+          <button type="button" class="btn btn-secondary" id="pf-back">← กลับไปรายการสินค้า</button>
+        </div>
+
+        ${p.has_orders ? `
+          <div class="alert alert-warn">
+            <span><strong>คำเตือน:</strong> สินค้านี้มีออเดอร์แล้ว การแก้ไขชื่อ ราคา หรือตั้งค่าของแถมจะมีผลเฉพาะออเดอร์ใหม่เท่านั้น ออเดอร์เก่าจะไม่เปลี่ยนแปลง</span>
+          </div>
+        ` : ''}
+
+        ${State.prodAlert ? `<div class="alert alert-${State.prodAlert.type}"><span>${esc(State.prodAlert.text)}</span></div>` : ''}
+
+        <form id="product-form">
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:16px;">ข้อมูลพื้นฐาน</h3>
+            <div class="grid-2">
+              <div class="field">
+                <label>ชื่อสินค้า<span class="req">*</span></label>
+                <input class="input" id="pf-name" required value="${esc(p.name)}" placeholder="เช่น อัลบั้มเวอร์ชัน A (Pre-Order)">
+              </div>
+              <div class="field">
+                <label>ราคาต่อชุด (บาท)<span class="req">*</span></label>
+                <input class="input num" type="number" step="0.01" min="0" id="pf-price" required value="${esc(p.price)}" placeholder="0">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label>รหัสสินค้า (SKU) — ไม่บังคับ</label>
+                <input class="input" id="pf-sku" value="${esc(p.sku)}" placeholder="เช่น ALB-01">
+              </div>
+              <div class="field">
+                <label>รอบพรีออเดอร์ — ไม่บังคับ</label>
+                <select class="select" id="pf-round">
+                  <option value="">— ไม่ระบุรอบ —</option>
+                  ${roundOpts}
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label>รูปสินค้า (ระบบจะย่อขนาดให้อัตโนมัติไม่เกิน 1280px)</label>
+              <div class="img-preview-box">
+                <img class="img-preview" id="pf-img-preview" src="${esc(ImageHelper.imageUrl(p.image_id, 300))}" alt="รูปสินค้า">
+                <div>
+                  <input type="file" accept="image/*" id="pf-img-file" style="max-width:260px;">
+                  <div class="field-hint" id="pf-img-status">รองรับไฟล์รูปจากมือถือหรือคอมพิวเตอร์</div>
+                  ${p.image_id ? '<button type="button" class="btn btn-ghost btn-sm" id="pf-img-clear" style="margin-top:4px;">ลบรูปออก</button>' : ''}
+                </div>
+              </div>
+            </div>
+            <div class="field">
+              <label>หมายเหตุ — ไม่บังคับ</label>
+              <textarea class="textarea" id="pf-note" placeholder="รายละเอียดเพิ่มเติมเกี่ยวกับสินค้า">${esc(p.note)}</textarea>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:6px;">การตั้งค่าของแถม<span class="req">*</span></h3>
+            <p class="card-sub" style="margin-bottom:14px;">บังคับเลือกว่าสินค้านี้มีของแถมหรือไม่</p>
+            <div class="choice-cards" style="margin-bottom:16px;">
+              <label class="choice-card ${p.freebie_declared === 'none' ? 'selected' : ''}">
+                <input type="radio" name="pf-fb-decl" value="none" ${p.freebie_declared === 'none' ? 'checked' : ''}>
+                <div>
+                  <strong>ไม่มีของแถม</strong>
+                  <div class="field-hint">สั่งซื้อได้ทันทีโดยไม่เลือกของแถม</div>
+                </div>
+              </label>
+              <label class="choice-card ${p.freebie_declared === 'has' ? 'selected' : ''}">
+                <input type="radio" name="pf-fb-decl" value="has" ${p.freebie_declared === 'has' ? 'checked' : ''}>
+                <div>
+                  <strong>มีของแถม</strong>
+                  <div class="field-hint">ตั้งค่ากลุ่มและตัวเลือกด้านล่าง</div>
+                </div>
+              </label>
+            </div>
+
+            ${p.freebie_declared === 'has' ? `
+              <div id="fg-list">
+                ${(p.freebie_groups || []).map((g, gi) => {
+                  const activeCount = (g.options || []).filter(o => o.active !== false).length;
+                  return `
+                    <div class="fg-box" data-gi="${gi}">
+                      <div class="space-between" style="margin-bottom:10px;">
+                        <strong>กลุ่มของแถมที่ ${gi + 1}</strong>
+                        <div class="flex-row">
+                          ${gi > 0 ? `<button type="button" class="btn btn-ghost btn-sm" data-fg-up="${gi}">↑</button>` : ''}
+                          ${gi < p.freebie_groups.length - 1 ? `<button type="button" class="btn btn-ghost btn-sm" data-fg-down="${gi}">↓</button>` : ''}
+                          <button type="button" class="btn btn-danger-soft btn-sm" data-fg-del="${gi}">ลบกลุ่ม</button>
+                        </div>
+                      </div>
+                      <div class="grid-3" style="margin-bottom:12px;">
+                        <div class="field" style="margin:0;">
+                          <label>ชื่อกลุ่ม<span class="req">*</span></label>
+                          <input class="input" data-fg-name="${gi}" value="${esc(g.group_name)}" placeholder="เช่น โปสเตอร์ / โปสการ์ด">
+                        </div>
+                        <div class="field" style="margin:0;">
+                          <label>ลูกค้าเลือกกี่อย่าง (ต่อ 1 ชุด)<span class="req">*</span></label>
+                          <input class="input num" type="number" min="1" max="${Math.max(1, activeCount)}" data-fg-pick="${gi}" value="${esc(g.pick_count || 1)}">
+                          <div class="field-hint">${activeCount <= 1 ? 'มี 1 ตัวเลือก ระบบจะใส่ให้อัตโนมัติ' : `ใส่ได้ 1 ถึง ${activeCount} (ถ้าเท่ากับ ${activeCount} = แถมทุกอย่าง)`}</div>
+                        </div>
+                        <div class="field" style="margin:0;justify-content:center;">
+                          <label class="flex-row" style="cursor:pointer;margin-top:18px;">
+                            <input type="checkbox" data-fg-dup="${gi}" ${g.allow_duplicate ? 'checked' : ''} style="width:16px;height:16px;accent-color:var(--brand);">
+                            อนุญาตให้เลือกซ้ำได้
+                          </label>
+                        </div>
+                      </div>
+
+                      <div style="margin-bottom:8px;font-size:13px;font-weight:600;color:var(--ink-secondary);">ตัวเลือกในกลุ่ม (${(g.options || []).length} รายการ)</div>
+                      ${(g.options || []).map((o, oi) => `
+                        <div class="fg-opt-row">
+                          <img class="opt-thumb-sm" src="${esc(ImageHelper.imageUrl(o.image_id, 120))}" alt="">
+                          <input class="input" style="flex:1;min-width:160px;" data-opt-name="${gi}:${oi}" value="${esc(o.name)}" placeholder="ชื่อตัวเลือก เช่น ลาย A">
+                          <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+                            รูป
+                            <input type="file" accept="image/*" data-opt-img="${gi}:${oi}" class="hidden">
+                          </label>
+                          ${oi > 0 ? `<button type="button" class="btn btn-ghost btn-sm" data-opt-up="${gi}:${oi}">↑</button>` : ''}
+                          ${oi < g.options.length - 1 ? `<button type="button" class="btn btn-ghost btn-sm" data-opt-down="${gi}:${oi}">↓</button>` : ''}
+                          ${o.used_in_orders
+                            ? `<button type="button" class="btn btn-ghost btn-sm" data-opt-toggle="${gi}:${oi}">${o.active === false ? 'เปิดใช้' : 'เก็บถาวร'}</button>`
+                            : `<button type="button" class="btn btn-danger-soft btn-sm" data-opt-del="${gi}:${oi}">ลบ</button>`
+                          }
+                        </div>
+                      `).join('')}
+                      <button type="button" class="btn btn-soft btn-sm" data-opt-add="${gi}">+ เพิ่มตัวเลือก</button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+              <button type="button" class="btn btn-secondary" id="fg-add-group">+ เพิ่มกลุ่มของแถม</button>
+            ` : ''}
+          </div>
+
+          <div class="flex-row" style="justify-content:flex-end;margin-top:16px;">
+            <button type="button" class="btn btn-secondary" id="pf-cancel">ยกเลิก</button>
+            <button type="submit" class="btn btn-primary btn-lg" id="pf-save">บันทึกสินค้า</button>
+          </div>
+        </form>
+      `;
+    }
+
+    function syncProductFormInputs() {
+      const p = State.editingProduct;
+      if (!p) return;
+      const v = (id) => document.getElementById(id)?.value;
+      if (document.getElementById('pf-name')) p.name = v('pf-name');
+      if (document.getElementById('pf-price')) p.price = v('pf-price');
+      if (document.getElementById('pf-sku')) p.sku = v('pf-sku');
+      if (document.getElementById('pf-round')) p.round_id = v('pf-round');
+      if (document.getElementById('pf-note')) p.note = v('pf-note');
+
+      document.querySelectorAll('[data-fg-name]').forEach(el => {
+        const gi = Number(el.dataset.fgName);
+        if (p.freebie_groups[gi]) p.freebie_groups[gi].group_name = el.value;
+      });
+      document.querySelectorAll('[data-fg-pick]').forEach(el => {
+        const gi = Number(el.dataset.fgPick);
+        if (p.freebie_groups[gi]) p.freebie_groups[gi].pick_count = Number(el.value) || 1;
+      });
+      document.querySelectorAll('[data-fg-dup]').forEach(el => {
+        const gi = Number(el.dataset.fgDup);
+        if (p.freebie_groups[gi]) p.freebie_groups[gi].allow_duplicate = el.checked;
+      });
+      document.querySelectorAll('[data-opt-name]').forEach(el => {
+        const [gi, oi] = el.dataset.optName.split(':').map(Number);
+        if (p.freebie_groups[gi]?.options[oi]) p.freebie_groups[gi].options[oi].name = el.value;
+      });
+    }
+
+    function bindProducts() {
+      if (State.editingProduct) {
+        bindProductForm();
+        return;
+      }
+      const addBtn = document.getElementById('btn-add-product');
+      const addEmpty = document.getElementById('btn-add-product-empty');
+      if (addBtn) addBtn.onclick = () => { openProductForm(null); render(); };
+      if (addEmpty) addEmpty.onclick = () => { openProductForm(null); render(); };
+
+      const search = document.getElementById('prod-search');
+      if (search) {
+        search.oninput = () => { State.prodSearch = search.value; render(); document.getElementById('prod-search')?.focus(); };
+      }
+      const archChk = document.getElementById('prod-show-archived');
+      if (archChk) {
+        archChk.onchange = () => { State.prodShowArchived = archChk.checked; render(); };
+      }
+      document.querySelectorAll('[data-edit-prod]').forEach(btn => {
+        btn.onclick = () => {
+          const found = State.products.find(x => x.product_id === btn.dataset.editProd);
+          if (found) { openProductForm(found); render(); }
+        };
+      });
+      document.querySelectorAll('[data-archive-prod]').forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.archiveProd;
+          const restore = btn.dataset.restore === '1';
+          const prod = State.products.find(x => x.product_id === id);
+          confirmAction({
+            title: restore ? 'นำสินค้ากลับมาใช้งาน?' : 'เก็บถาวรสินค้านี้?',
+            message: restore
+              ? `ต้องการนำ "${prod?.name}" กลับมาเปิดรับออเดอร์อีกครั้งใช่หรือไม่`
+              : `สินค้า "${prod?.name}" จะถูกซ่อนจากหน้าสร้างออเดอร์ (ออเดอร์เก่ายังคงอยู่ครบถ้วน)`,
+            confirmText: restore ? 'นำกลับมาใช้' : 'เก็บถาวร',
+            onConfirm: async () => {
+              const res = await API.call('archiveProduct', { product_id: id, restore });
+              if (res.ok) {
+                await bootstrapData();
+                State.prodAlert = { type: 'ok', text: restore ? 'นำสินค้ากลับมาใช้งานแล้ว' : 'เก็บถาวรสินค้าเรียบร้อย' };
+              }
+              render();
+            }
+          });
+        };
+      });
+    }
+
+    function bindProductForm() {
+      const p = State.editingProduct;
+      const goBack = () => { State.editingProduct = null; State.prodAlert = null; render(); };
+      document.getElementById('pf-back').onclick = goBack;
+      document.getElementById('pf-cancel').onclick = goBack;
+
+      document.querySelectorAll('input[name="pf-fb-decl"]').forEach(r => {
+        r.onchange = () => {
+          syncProductFormInputs();
+          p.freebie_declared = r.value;
+          if (p.freebie_declared === 'has' && (!p.freebie_groups || p.freebie_groups.length === 0)) {
+            p.freebie_groups = [{ group_id: '', group_name: '', pick_count: 1, allow_duplicate: false, options: [{ option_id: '', name: '', image_id: '', active: true }] }];
+          }
+          render();
+        };
+      });
+
+      const imgInput = document.getElementById('pf-img-file');
+      if (imgInput) {
+        imgInput.onchange = async () => {
+          const file = imgInput.files?.[0];
+          if (!file) return;
+          syncProductFormInputs();
+          const st = document.getElementById('pf-img-status');
+          if (st) st.textContent = 'กำลังย่อและอัพโหลดรูป...';
+          try {
+            const resized = await ImageHelper.resizeImageFile(file);
+            const up = await API.call('uploadImage', { folder: 'products', name: 'product', dataUrl: resized.dataUrl });
+            if (up.ok) {
+              p.image_id = up.data.file_id;
+              render();
+              const st2 = document.getElementById('pf-img-status');
+              if (st2) st2.textContent = `อัพโหลดแล้ว (${resized.width}×${resized.height}px, ~${resized.approxKB} KB)`;
+            } else {
+              State.prodAlert = { type: 'danger', text: up.error };
+              render();
+            }
+          } catch (err) {
+            State.prodAlert = { type: 'danger', text: err.message };
+            render();
+          }
+        };
+      }
+      const imgClear = document.getElementById('pf-img-clear');
+      if (imgClear) imgClear.onclick = () => { syncProductFormInputs(); p.image_id = ''; render(); };
+
+      const addGroup = document.getElementById('fg-add-group');
+      if (addGroup) {
+        addGroup.onclick = () => {
+          syncProductFormInputs();
+          p.freebie_groups.push({ group_id: '', group_name: '', pick_count: 1, allow_duplicate: false, options: [{ option_id: '', name: '', image_id: '', active: true }] });
+          render();
+        };
+      }
+
+      document.querySelectorAll('[data-fg-del]').forEach(btn => {
+        btn.onclick = () => { syncProductFormInputs(); p.freebie_groups.splice(Number(btn.dataset.fgDel), 1); render(); };
+      });
+      document.querySelectorAll('[data-fg-up]').forEach(btn => {
+        btn.onclick = () => {
+          syncProductFormInputs();
+          const i = Number(btn.dataset.fgUp);
+          [p.freebie_groups[i - 1], p.freebie_groups[i]] = [p.freebie_groups[i], p.freebie_groups[i - 1]];
+          render();
+        };
+      });
+      document.querySelectorAll('[data-fg-down]').forEach(btn => {
+        btn.onclick = () => {
+          syncProductFormInputs();
+          const i = Number(btn.dataset.fgDown);
+          [p.freebie_groups[i], p.freebie_groups[i + 1]] = [p.freebie_groups[i + 1], p.freebie_groups[i]];
+          render();
+        };
+      });
+      document.querySelectorAll('[data-opt-add]').forEach(btn => {
+        btn.onclick = () => {
+          syncProductFormInputs();
+          const gi = Number(btn.dataset.optAdd);
+          p.freebie_groups[gi].options.push({ option_id: '', name: '', image_id: '', active: true });
+          render();
+        };
+      });
+      document.querySelectorAll('[data-opt-del]').forEach(btn => {
+        btn.onclick = () => {
+          syncProductFormInputs();
+          const [gi, oi] = btn.dataset.optDel.split(':').map(Number);
+          p.freebie_groups[gi].options.splice(oi, 1);
+          render();
+        };
+      });
+      document.querySelectorAll('[data-opt-toggle]').forEach(btn => {
+        btn.onclick = () => {
+          syncProductFormInputs();
+          const [gi, oi] = btn.dataset.optToggle.split(':').map(Number);
+          const o = p.freebie_groups[gi].options[oi];
+          o.active = o.active === false ? true : false;
+          render();
+        };
+      });
+      document.querySelectorAll('[data-opt-up]').forEach(btn => {
+        btn.onclick = () => {
+          syncProductFormInputs();
+          const [gi, oi] = btn.dataset.optUp.split(':').map(Number);
+          const arr = p.freebie_groups[gi].options;
+          [arr[oi - 1], arr[oi]] = [arr[oi], arr[oi - 1]];
+          render();
+        };
+      });
+      document.querySelectorAll('[data-opt-down]').forEach(btn => {
+        btn.onclick = () => {
+          syncProductFormInputs();
+          const [gi, oi] = btn.dataset.optDown.split(':').map(Number);
+          const arr = p.freebie_groups[gi].options;
+          [arr[oi], arr[oi + 1]] = [arr[oi + 1], arr[oi]];
+          render();
+        };
+      });
+      document.querySelectorAll('[data-opt-img]').forEach(inp => {
+        inp.onchange = async () => {
+          const file = inp.files?.[0];
+          if (!file) return;
+          syncProductFormInputs();
+          const [gi, oi] = inp.dataset.optImg.split(':').map(Number);
+          try {
+            const resized = await ImageHelper.resizeImageFile(file);
+            const up = await API.call('uploadImage', { folder: 'freebies', name: 'freebie', dataUrl: resized.dataUrl });
+            if (up.ok) {
+              p.freebie_groups[gi].options[oi].image_id = up.data.file_id;
+              render();
+            }
+          } catch (err) {
+            State.prodAlert = { type: 'danger', text: err.message };
+            render();
+          }
+        };
+      });
+
+      document.getElementById('product-form').onsubmit = async (e) => {
+        e.preventDefault();
+        syncProductFormInputs();
+        const err = FreebieRules.validateProductFreebies(p);
+        if (err) {
+          State.prodAlert = { type: 'danger', text: err };
+          render();
+          return;
+        }
+        const doSave = async () => {
+          const btn = document.getElementById('pf-save');
+          if (btn) { btn.disabled = true; btn.textContent = 'กำลังบันทึก...'; }
+          const res = await API.call('saveProduct', { product: p });
+          if (!res.ok) {
+            State.prodAlert = { type: 'danger', text: res.error };
+            render();
+            return;
+          }
+          await bootstrapData();
+          State.editingProduct = null;
+          State.prodAlert = { type: 'ok', text: 'บันทึกสินค้าเรียบร้อยแล้ว' };
+          render();
+        };
+
+        if (p.has_orders) {
+          confirmAction({
+            title: 'ยืนยันการแก้ไขสินค้าที่มีออเดอร์แล้ว',
+            message: 'การเปลี่ยนแปลงนี้จะไม่กระทบกับออเดอร์เก่าที่บันทึกไว้แล้ว ต้องการบันทึกหรือไม่?',
+            confirmText: 'ยืนยันบันทึก',
+            onConfirm: doSave
+          });
+        } else {
+          await doSave();
+        }
+      };
+    }
+
+    /* ============================================================
+     * 14. ORDER FORM VIEW (Section 5.2, 5.3, 6.4)
+     * ============================================================ */
+    function buildSetsForItem(product, qty, prevSets = []) {
+      const sets = [];
+      for (let s = 1; s <= qty; s++) {
+        const old = prevSets[s - 1];
+        if (old) {
+          sets.push({ set_no: s, freebies: JSON.parse(JSON.stringify(old.freebies || [])) });
+        } else {
+          sets.push({ set_no: s, freebies: FreebieRules.defaultSetFreebies(product) });
+        }
+      }
+      return sets;
+    }
+
+    function initNewOrderForm() {
+      const savedDraft = Storage.get(DRAFT_KEY, null);
+      if (savedDraft && !savedDraft.order_no) {
+        State.orderForm = savedDraft;
+        return;
+      }
+      const activeProds = State.products.filter(p => p.status !== 'archived');
+      const defaultRound = State.rounds.find(r => r.status === 'open')?.round_id || '';
+      const firstProd = activeProds[0] || null;
+      State.orderForm = {
+        order_no: '',
+        round_id: defaultRound,
+        order_date: todayISO(),
+        customer: { name: '', phone: '', address: '' },
+        channel: '',
+        status: (State.settings.statuses && State.settings.statuses[0]) || 'ใหม่',
+        shipping_fee: State.settings.default_shipping_fee ?? 50,
+        discount: 0,
+        paid_amount: 0,
+        slip_image_id: '',
+        tracking_no: '',
+        note: '',
+        items: firstProd ? [{
+          product_id: firstProd.product_id,
+          qty: 1,
+          sets: buildSetsForItem(firstProd, 1)
+        }] : []
+      };
+    }
+
+    function initOrderFormFromExisting(ord) {
+      const items = (ord.items || []).map(it => {
+        const prod = State.products.find(p => p.product_id === it.product_id);
+        const bySet = new Map();
+        for (const f of (it.freebies || [])) {
+          const sn = Number(f.set_no || 1);
+          if (!bySet.has(sn)) bySet.set(sn, []);
+          bySet.get(sn).push({ group_id: f.group_id, option_id: f.option_id, auto: !!f.auto });
+        }
+        const sets = [];
+        for (let s = 1; s <= it.qty; s++) {
+          sets.push({
+            set_no: s,
+            freebies: bySet.get(s) || (prod ? FreebieRules.defaultSetFreebies(prod) : [])
+          });
+        }
+        return { product_id: it.product_id, qty: it.qty, sets };
+      });
+      State.orderForm = {
+        order_no: ord.order_no,
+        round_id: ord.round_id || '',
+        order_date: ord.order_date || todayISO(),
+        customer: { name: ord.customer_name, phone: ord.phone, address: ord.address },
+        channel: ord.channel || '',
+        status: ord.status,
+        shipping_fee: ord.shipping_fee ?? 0,
+        discount: ord.discount ?? 0,
+        paid_amount: ord.paid_amount ?? 0,
+        slip_image_id: ord.slip_image_id || '',
+        tracking_no: ord.tracking_no || '',
+        note: ord.note || '',
+        items
+      };
+    }
+
+    function saveOrderDraft() {
+      if (State.orderForm && !State.orderForm.order_no) {
+        Storage.set(DRAFT_KEY, State.orderForm);
+      }
+    }
+
+    function renderOrderForm() {
+      const activeProds = State.products.filter(p => p.status !== 'archived');
+      // Acceptance Test #1: If no active products, guide user to create one first
+      if (activeProds.length === 0 && !State.orderForm?.order_no) {
+        return `
+          <div class="card">
+            <div class="empty-state">
+              <div class="empty-icon">${ICONS.products}</div>
+              <h3>ยังไม่มีสินค้าในระบบ</h3>
+              <p>กรุณาสร้างสินค้าและกำหนดกติกาของแถมอย่างน้อย 1 รายการก่อนเริ่มบันทึกออเดอร์</p>
+              <button type="button" class="btn btn-primary btn-lg" id="of-go-create-prod">+ ไปสร้างสินค้าก่อน</button>
+            </div>
+          </div>
+        `;
+      }
+
+      const f = State.orderForm;
+      const isEdit = !!f.order_no;
+      const productsMap = {};
+      for (const pr of State.products) productsMap[pr.product_id] = pr;
+
+      let subtotal = 0;
+      for (const it of f.items) {
+        const pr = productsMap[it.product_id];
+        if (pr) subtotal += Number(pr.price) * Number(it.qty || 0);
+      }
+      const shipping = Math.max(0, Number(f.shipping_fee) || 0);
+      const discount = Math.max(0, Number(f.discount) || 0);
+      const grandTotal = Math.max(0, subtotal + shipping - discount);
+
+      const roundOpts = State.rounds.map(r =>
+        `<option value="${esc(r.round_id)}" ${f.round_id === r.round_id ? 'selected' : ''}>${esc(r.name)}</option>`
+      ).join('');
+      const statusOpts = (State.settings.statuses || DEFAULT_STATUSES).map(st =>
+        `<option value="${esc(st)}" ${f.status === st ? 'selected' : ''}>${esc(st)}</option>`
+      ).join('');
+
+      return `
+        <div class="space-between" style="margin-bottom:16px;">
+          <div>
+            <h2 style="margin:0;font-size:20px;">${isEdit ? `แก้ไขออเดอร์ ${esc(f.order_no)}` : 'สร้างออเดอร์ใหม่'}</h2>
+            <p class="card-sub">${isEdit ? 'แก้ไขรายการและข้อมูลจัดส่ง' : 'ระบบบันทึกร่างอัตโนมัติบนเครื่องระหว่างกรอก'}</p>
+          </div>
+          ${isEdit
+            ? '<button type="button" class="btn btn-secondary" id="of-cancel-edit">← กลับรายการออเดอร์</button>'
+            : '<button type="button" class="btn btn-ghost btn-sm" id="of-clear-draft">ล้างฟอร์ม</button>'
+          }
+        </div>
+
+        ${State.orderFormAlert ? `<div class="alert alert-${State.orderFormAlert.type}"><span>${esc(State.orderFormAlert.text)}</span></div>` : ''}
+
+        <form id="order-form">
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:14px;">1. ข้อมูลลูกค้า</h3>
+            <div class="field ac-wrap">
+              <label>ค้นหาลูกค้าเก่า (พิมพ์ชื่อหรือเบอร์โทรเพื่อเติมข้อมูลอัตโนมัติ)</label>
+              <input class="input" type="search" id="of-cust-search" placeholder="พิมพ์ชื่อหรือเบอร์โทรลูกค้าเดิม..." autocomplete="off">
+              ${State.customerMatches.length > 0 ? `
+                <div class="ac-list">
+                  ${State.customerMatches.map((c, idx) => `
+                    <button type="button" class="ac-item" data-pick-cust="${idx}">
+                      <strong>${esc(c.name)}</strong> · <span class="num">${esc(c.phone)}</span>
+                      <div class="field-hint">${esc(c.address)}</div>
+                    </button>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label>ชื่อ-นามสกุลลูกค้า<span class="req">*</span></label>
+                <input class="input" id="of-cust-name" required value="${esc(f.customer.name)}" placeholder="เช่น สมชาย ใจดี">
+              </div>
+              <div class="field">
+                <label>เบอร์โทรศัพท์<span class="req">*</span></label>
+                <input class="input num" type="tel" id="of-cust-phone" required value="${esc(f.customer.phone)}" placeholder="เช่น 0812345678">
+              </div>
+            </div>
+            <div class="field">
+              <label>ที่อยู่จัดส่ง<span class="req">*</span></label>
+              <textarea class="textarea" id="of-cust-addr" required placeholder="บ้านเลขที่ ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์">${esc(f.customer.address)}</textarea>
+            </div>
+            <div class="grid-3">
+              <div class="field">
+                <label>วันที่สั่ง</label>
+                <input class="input" type="date" id="of-date" value="${esc(f.order_date)}">
+              </div>
+              <div class="field">
+                <label>รอบพรีออเดอร์</label>
+                <select class="select" id="of-round">
+                  <option value="">— ไม่ระบุรอบ —</option>
+                  ${roundOpts}
+                </select>
+              </div>
+              <div class="field">
+                <label>ช่องทางที่สั่ง (ไม่บังคับ)</label>
+                <input class="input" id="of-channel" list="channel-presets" value="${esc(f.channel)}" placeholder="LINE / Facebook / อื่นๆ">
+                <datalist id="channel-presets">
+                  <option value="LINE">
+                  <option value="Facebook">
+                  <option value="Instagram">
+                  <option value="X (Twitter)">
+                </datalist>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">2. รายการสินค้าและของแถม</h3>
+                <p class="card-sub">เลือกของแถมแยกตามชุดตามกติกาของสินค้าแต่ละรายการ</p>
+              </div>
+              <button type="button" class="btn btn-soft btn-sm" id="of-add-item">+ เพิ่มสินค้า</button>
+            </div>
+
+            ${f.items.map((it, ii) => {
+              const prod = productsMap[it.product_id];
+              const selectableGroups = prod && prod.freebie_declared === 'has'
+                ? (prod.freebie_groups || []).filter(g => FreebieRules.groupMode(g).mode !== 'auto')
+                : [];
+              return `
+                <div class="order-item-box">
+                  <div class="space-between" style="margin-bottom:10px;">
+                    <strong>รายการที่ ${ii + 1}</strong>
+                    ${f.items.length > 1 ? `<button type="button" class="btn btn-danger-soft btn-sm" data-item-del="${ii}">ลบรายการ</button>` : ''}
+                  </div>
+                  <div class="grid-2">
+                    <div class="field" style="margin:0;">
+                      <label>เลือกสินค้า<span class="req">*</span></label>
+                      <select class="select" data-item-prod="${ii}">
+                        ${activeProds.map(ap => `
+                          <option value="${esc(ap.product_id)}" ${ap.product_id === it.product_id ? 'selected' : ''}>
+                            ${esc(ap.name)} (฿${fmtMoney(ap.price)})
+                          </option>
+                        `).join('')}
+                        ${prod && prod.status === 'archived' ? `<option value="${esc(prod.product_id)}" selected>${esc(prod.name)} [เก็บถาวร] (฿${fmtMoney(prod.price)})</option>` : ''}
+                      </select>
+                    </div>
+                    <div class="field" style="margin:0;">
+                      <label>จำนวนชุด<span class="req">*</span></label>
+                      <input class="input num" type="number" min="1" max="99" data-item-qty="${ii}" value="${esc(it.qty)}">
+                    </div>
+                  </div>
+
+                  ${!prod ? '' : prod.freebie_declared === 'none' ? `
+                    <div class="field-hint" style="margin-top:10px;">สินค้านี้ <strong>ไม่มีของแถม</strong></div>
+                  ` : `
+                    ${it.qty > 1 && selectableGroups.length > 0 ? `
+                      <div style="margin-top:12px;">
+                        <button type="button" class="btn btn-soft btn-sm" data-copy-set1="${ii}">ใช้แบบเดียวกับชุดที่ 1 ทั้งหมด</button>
+                      </div>
+                    ` : ''}
+
+                    ${(it.sets || []).map((setObj, si) => `
+                      <div class="set-box">
+                        <div class="set-title">ชุดที่ ${setObj.set_no}</div>
+                        ${(prod.freebie_groups || []).map(g => {
+                          const info = FreebieRules.groupMode(g);
+                          const picks = (setObj.freebies || []).filter(fb => fb.group_id === g.group_id);
+                          const pickedIds = new Set(picks.map(fb => fb.option_id));
+
+                          if (info.mode === 'auto') {
+                            return `
+                              <div class="freebie-group-pick">
+                                <div style="font-size:13px;font-weight:600;color:var(--ink-secondary);">${esc(g.group_name)} <span style="font-weight:400;color:var(--muted);">(แถมอัตโนมัติ)</span></div>
+                                <div>
+                                  ${info.opts.map(o => `
+                                    <span class="auto-freebie-chip">
+                                      ${o.image_id ? `<img src="${esc(ImageHelper.imageUrl(o.image_id, 80))}" style="width:22px;height:22px;border-radius:4px;object-fit:cover;" alt="">` : ''}
+                                      ${esc(o.name)}
+                                    </span>
+                                  `).join('')}
+                                </div>
+                              </div>
+                            `;
+                          }
+
+                          const isComplete = picks.length === info.pickCount;
+                          if (info.mode === 'checkbox' && info.allowDuplicate) {
+                            const countMap = {};
+                            for (const pk of picks) countMap[pk.option_id] = (countMap[pk.option_id] || 0) + 1;
+                            return `
+                              <div class="freebie-group-pick">
+                                <div class="space-between">
+                                  <span style="font-size:13px;font-weight:600;">${esc(g.group_name)} <span style="color:${isComplete ? 'var(--ok)' : 'var(--danger)'};">(เลือก ${picks.length}/${info.pickCount} · ซ้ำได้)</span></span>
+                                </div>
+                                <div class="opt-pick-grid">
+                                  ${info.opts.map(o => {
+                                    const cnt = countMap[o.option_id] || 0;
+                                    return `
+                                      <div class="opt-pick-item ${cnt > 0 ? 'picked' : ''}" style="justify-content:space-between;cursor:default;">
+                                        <div class="flex-row" style="gap:6px;min-width:0;">
+                                          ${o.image_id ? `<img src="${esc(ImageHelper.imageUrl(o.image_id, 100))}" style="width:28px;height:28px;border-radius:6px;object-fit:cover;flex-shrink:0;" alt="">` : ''}
+                                          <span style="overflow:hidden;text-overflow:ellipsis;">${esc(o.name)}</span>
+                                        </div>
+                                        <div class="flex-row" style="gap:4px;flex-shrink:0;">
+                                          <button type="button" class="btn btn-secondary btn-sm" style="min-height:28px;padding:0 8px;" data-fb-dup="${ii}:${si}:${esc(g.group_id)}:${esc(o.option_id)}:-1:${info.pickCount}" ${cnt <= 0 ? 'disabled' : ''}>−</button>
+                                          <span class="num" style="min-width:18px;text-align:center;font-weight:700;">${cnt}</span>
+                                          <button type="button" class="btn btn-secondary btn-sm" style="min-height:28px;padding:0 8px;" data-fb-dup="${ii}:${si}:${esc(g.group_id)}:${esc(o.option_id)}:1:${info.pickCount}" ${picks.length >= info.pickCount ? 'disabled' : ''}>+</button>
+                                        </div>
+                                      </div>
+                                    `;
+                                  }).join('')}
+                                </div>
+                              </div>
+                            `;
+                          }
+                          return `
+                            <div class="freebie-group-pick">
+                              <div class="space-between">
+                                <span style="font-size:13px;font-weight:600;">${esc(g.group_name)} <span style="color:${isComplete ? 'var(--ok)' : 'var(--danger)'};">(เลือก ${picks.length}/${info.pickCount})</span></span>
+                              </div>
+                              <div class="opt-pick-grid">
+                                ${info.opts.map(o => {
+                                  const isPicked = pickedIds.has(o.option_id);
+                                  const inpType = info.mode === 'radio' ? 'radio' : 'checkbox';
+                                  const radioName = `fb_${ii}_${si}_${g.group_id}`;
+                                  return `
+                                    <label class="opt-pick-item ${isPicked ? 'picked' : ''}">
+                                      <input type="${inpType}" name="${esc(radioName)}"
+                                        data-fb-pick="${ii}:${si}:${esc(g.group_id)}:${esc(o.option_id)}:${info.mode}:${info.pickCount}"
+                                        ${isPicked ? 'checked' : ''}>
+                                      ${o.image_id ? `<img src="${esc(ImageHelper.imageUrl(o.image_id, 100))}" style="width:32px;height:32px;border-radius:6px;object-fit:cover;flex-shrink:0;" alt="">` : ''}
+                                      <span>${esc(o.name)}</span>
+                                    </label>
+                                  `;
+                                }).join('')}
+                              </div>
+                            </div>
+                          `;
+                        }).join('')}
+                      </div>
+                    `).join('')}
+                  `}
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:14px;">3. ยอดเงินและการชำระเงิน</h3>
+            <div class="grid-3">
+              <div class="field">
+                <label>ค่าจัดส่ง (บาท)</label>
+                <input class="input num" type="number" min="0" step="0.01" id="of-ship" value="${esc(f.shipping_fee)}">
+              </div>
+              <div class="field">
+                <label>ส่วนลด (บาท)</label>
+                <input class="input num" type="number" min="0" step="0.01" id="of-disc" value="${esc(f.discount)}">
+              </div>
+              <div class="field">
+                <label>ยอดที่ชำระแล้ว (บาท)</label>
+                <input class="input num" type="number" min="0" step="0.01" id="of-paid" value="${esc(f.paid_amount)}">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label>สถานะออเดอร์</label>
+                <select class="select" id="of-status">${statusOpts}</select>
+              </div>
+              <div class="field">
+                <label>เลขพัสดุ (ไม่บังคับ)</label>
+                <input class="input" id="of-tracking" value="${esc(f.tracking_no)}" placeholder="กรอกเมื่อจัดส่งแล้ว">
+              </div>
+            </div>
+            <div class="field">
+              <label>สลิปโอนเงิน (ไม่บังคับ · เก็บแบบส่วนตัวไม่แชร์สาธารณะ)</label>
+              <div class="flex-row">
+                <input type="file" accept="image/*" id="of-slip-file">
+                ${f.slip_image_id ? '<span class="badge st-paid">แนบสลิปแล้ว</span><button type="button" class="btn btn-ghost btn-sm" id="of-slip-clear">ลบสลิป</button>' : ''}
+              </div>
+            </div>
+            <div class="field">
+              <label>หมายเหตุ (ไม่บังคับ)</label>
+              <textarea class="textarea" id="of-note" placeholder="บันทึกเพิ่มเติม">${esc(f.note)}</textarea>
+            </div>
+
+            <div class="totals-box" style="margin-top:14px;">
+              <div class="totals-row"><span>ยอดรวมสินค้า</span><span class="num">฿${fmtMoney(subtotal)}</span></div>
+              <div class="totals-row"><span>ค่าจัดส่ง</span><span class="num">+฿${fmtMoney(shipping)}</span></div>
+              <div class="totals-row"><span>ส่วนลด</span><span class="num">-฿${fmtMoney(discount)}</span></div>
+              <div class="totals-row grand"><span>ยอดสุทธิ</span><span class="num">฿${fmtMoney(grandTotal)}</span></div>
+            </div>
+          </div>
+
+          <div class="flex-row" style="justify-content:flex-end;margin-top:16px;">
+            <button type="submit" class="btn btn-primary btn-lg" id="of-submit">${isEdit ? 'บันทึกการแก้ไขออเดอร์' : 'บันทึกออเดอร์'}</button>
+          </div>
+        </form>
+      `;
+    }
+
+    function syncOrderFormBasic() {
+      const f = State.orderForm;
+      if (!f) return;
+      const g = (id) => document.getElementById(id)?.value;
+      if (document.getElementById('of-cust-name')) f.customer.name = g('of-cust-name');
+      if (document.getElementById('of-cust-phone')) f.customer.phone = g('of-cust-phone');
+      if (document.getElementById('of-cust-addr')) f.customer.address = g('of-cust-addr');
+      if (document.getElementById('of-date')) f.order_date = g('of-date');
+      if (document.getElementById('of-round')) f.round_id = g('of-round');
+      if (document.getElementById('of-channel')) f.channel = g('of-channel');
+      if (document.getElementById('of-ship')) f.shipping_fee = Number(g('of-ship')) || 0;
+      if (document.getElementById('of-disc')) f.discount = Number(g('of-disc')) || 0;
+      if (document.getElementById('of-paid')) f.paid_amount = Number(g('of-paid')) || 0;
+      if (document.getElementById('of-status')) f.status = g('of-status');
+      if (document.getElementById('of-tracking')) f.tracking_no = g('of-tracking');
+      if (document.getElementById('of-note')) f.note = g('of-note');
+      saveOrderDraft();
+    }
+
+    function bindOrderForm() {
+      const goProd = document.getElementById('of-go-create-prod');
+      if (goProd) {
+        goProd.onclick = () => navigate('products', { openNew: true });
+        return;
+      }
+      const f = State.orderForm;
+      const activeProds = State.products.filter(p => p.status !== 'archived');
+
+      const cancelEdit = document.getElementById('of-cancel-edit');
+      if (cancelEdit) cancelEdit.onclick = () => { State.orderForm = null; navigate('orders'); };
+
+      const clearDraft = document.getElementById('of-clear-draft');
+      if (clearDraft) {
+        clearDraft.onclick = () => {
+          Storage.remove(DRAFT_KEY);
+          State.orderForm = null;
+          initNewOrderForm();
+          State.orderFormAlert = null;
+          render();
+        };
+      }
+
+      // Customer search autocomplete
+      const custSearch = document.getElementById('of-cust-search');
+      if (custSearch) {
+        custSearch.oninput = async () => {
+          syncOrderFormBasic();
+          const q = custSearch.value.trim();
+          if (!q) {
+            State.customerMatches = [];
+            render();
+            document.getElementById('of-cust-search')?.focus();
+            return;
+          }
+          const res = await API.call('searchCustomers', { query: q });
+          State.customerMatches = res.ok ? res.data : [];
+          render();
+          const el = document.getElementById('of-cust-search');
+          if (el) { el.value = q; el.focus(); }
+        };
+      }
+      document.querySelectorAll('[data-pick-cust]').forEach(btn => {
+        btn.onclick = () => {
+          const c = State.customerMatches[Number(btn.dataset.pickCust)];
+          if (c) {
+            f.customer = { name: c.name, phone: c.phone, address: c.address };
+            State.customerMatches = [];
+            saveOrderDraft();
+            render();
+          }
+        };
+      });
+
+      // Live draft save & total update on numeric fields
+      ['of-cust-name','of-cust-phone','of-cust-addr','of-date','of-round','of-channel','of-paid','of-status','of-tracking','of-note'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', syncOrderFormBasic);
+      });
+      ['of-ship','of-disc'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', () => { syncOrderFormBasic(); render(); });
+      });
+
+      // Add / remove / change product items
+      const addItem = document.getElementById('of-add-item');
+      if (addItem) {
+        addItem.onclick = () => {
+          syncOrderFormBasic();
+          const first = activeProds[0];
+          if (first) {
+            f.items.push({ product_id: first.product_id, qty: 1, sets: buildSetsForItem(first, 1) });
+            saveOrderDraft();
+            render();
+          }
+        };
+      }
+      document.querySelectorAll('[data-item-del]').forEach(btn => {
+        btn.onclick = () => {
+          syncOrderFormBasic();
+          f.items.splice(Number(btn.dataset.itemDel), 1);
+          saveOrderDraft();
+          render();
+        };
+      });
+      document.querySelectorAll('[data-item-prod]').forEach(sel => {
+        sel.onchange = () => {
+          syncOrderFormBasic();
+          const ii = Number(sel.dataset.itemProd);
+          const prod = State.products.find(p => p.product_id === sel.value);
+          f.items[ii].product_id = sel.value;
+          f.items[ii].sets = buildSetsForItem(prod, f.items[ii].qty, []);
+          saveOrderDraft();
+          render();
+        };
+      });
+      document.querySelectorAll('[data-item-qty]').forEach(inp => {
+        inp.onchange = () => {
+          syncOrderFormBasic();
+          const ii = Number(inp.dataset.itemQty);
+          const qty = Math.max(1, Math.min(99, parseInt(inp.value, 10) || 1));
+          const prod = State.products.find(p => p.product_id === f.items[ii].product_id);
+          f.items[ii].qty = qty;
+          f.items[ii].sets = buildSetsForItem(prod, qty, f.items[ii].sets);
+          saveOrderDraft();
+          render();
+        };
+      });
+
+      // Copy Set 1 to all sets (Acceptance Test #8)
+      document.querySelectorAll('[data-copy-set1]').forEach(btn => {
+        btn.onclick = () => {
+          syncOrderFormBasic();
+          const ii = Number(btn.dataset.copySet1);
+          const it = f.items[ii];
+          if (it && it.sets.length > 1) {
+            const template = it.sets[0].freebies;
+            for (let s = 1; s < it.sets.length; s++) {
+              it.sets[s].freebies = JSON.parse(JSON.stringify(template));
+            }
+            saveOrderDraft();
+            render();
+          }
+        };
+      });
+
+      // Per-set freebie picks (Acceptance Tests #5, #6, #7)
+      document.querySelectorAll('[data-fb-pick]').forEach(inp => {
+        inp.onchange = () => {
+          syncOrderFormBasic();
+          const [ii, si, gid, oid, mode, pickCountStr] = inp.dataset.fbPick.split(':');
+          const pickCount = Number(pickCountStr);
+          const setObj = f.items[Number(ii)].sets[Number(si)];
+          if (mode === 'radio') {
+            setObj.freebies = setObj.freebies.filter(x => x.group_id !== gid);
+            setObj.freebies.push({ group_id: gid, option_id: oid, auto: false });
+          } else {
+            const currentInGroup = setObj.freebies.filter(x => x.group_id === gid);
+            if (inp.checked) {
+              if (currentInGroup.length >= pickCount) {
+                inp.checked = false;
+                State.orderFormAlert = { type: 'warn', text: `กลุ่มนี้เลือกได้สูงสุด ${pickCount} อย่างต่อชุด` };
+                render();
+                return;
+              }
+              setObj.freebies.push({ group_id: gid, option_id: oid, auto: false });
+            } else {
+              setObj.freebies = setObj.freebies.filter(x => !(x.group_id === gid && x.option_id === oid));
+            }
+          }
+          State.orderFormAlert = null;
+          saveOrderDraft();
+          render();
+        };
+      });
+
+      document.querySelectorAll('[data-fb-dup]').forEach(btn => {
+        btn.onclick = () => {
+          syncOrderFormBasic();
+          const [ii, si, gid, oid, deltaStr, pickCountStr] = btn.dataset.fbDup.split(':');
+          const delta = Number(deltaStr);
+          const pickCount = Number(pickCountStr);
+          const setObj = f.items[Number(ii)].sets[Number(si)];
+          const currentInGroup = setObj.freebies.filter(x => x.group_id === gid);
+          if (delta > 0) {
+            if (currentInGroup.length < pickCount) {
+              setObj.freebies.push({ group_id: gid, option_id: oid, auto: false });
+            }
+          } else {
+            const idx = setObj.freebies.findIndex(x => x.group_id === gid && x.option_id === oid);
+            if (idx >= 0) setObj.freebies.splice(idx, 1);
+          }
+          State.orderFormAlert = null;
+          saveOrderDraft();
+          render();
+        };
+      });
+
+      // Slip upload (private)
+      const slipInp = document.getElementById('of-slip-file');
+      if (slipInp) {
+        slipInp.onchange = async () => {
+          const file = slipInp.files?.[0];
+          if (!file) return;
+          syncOrderFormBasic();
+          try {
+            const resized = await ImageHelper.resizeImageFile(file);
+            const up = await API.call('uploadImage', { folder: 'slips', name: 'slip', dataUrl: resized.dataUrl });
+            if (up.ok) { f.slip_image_id = up.data.file_id; saveOrderDraft(); render(); }
+          } catch (err) {
+            State.orderFormAlert = { type: 'danger', text: err.message };
+            render();
+          }
+        };
+      }
+      const slipClear = document.getElementById('of-slip-clear');
+      if (slipClear) slipClear.onclick = () => { syncOrderFormBasic(); f.slip_image_id = ''; render(); };
+
+      // Submit order
+      document.getElementById('order-form').onsubmit = async (e) => {
+        e.preventDefault();
+        syncOrderFormBasic();
+        const btn = document.getElementById('of-submit');
+        btn.disabled = true;
+        btn.textContent = 'กำลังบันทึก...';
+        const res = await API.call('saveOrder', f);
+        if (!res.ok) {
+          State.orderFormAlert = { type: 'danger', text: res.error };
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        const savedNo = res.data.order_no;
+        const wasEdit = !!f.order_no;
+        Storage.remove(DRAFT_KEY);
+        State.orderForm = null;
+        if (wasEdit) {
+          await navigate('orders');
+          State.ordersAlert = { type: 'ok', text: `แก้ไขออเดอร์ ${savedNo} เรียบร้อยแล้ว` };
+          render();
+        } else {
+          initNewOrderForm();
+          State.orderFormAlert = { type: 'ok', text: `บันทึกออเดอร์ ${savedNo} เรียบร้อยแล้ว (ยอดสุทธิ ฿${fmtMoney(res.data.total)})` };
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      };
+    }
+
+    /* ============================================================
+     * 15. ORDERS LIST VIEW (Section 6.5)
+     * ============================================================ */
+    function renderOrders() {
+      const statuses = State.settings.statuses || DEFAULT_STATUSES;
+      const roundOpts = State.rounds.map(r =>
+        `<option value="${esc(r.round_id)}" ${State.ordersFilter.round_id === r.round_id ? 'selected' : ''}>${esc(r.name)}</option>`
+      ).join('');
+      const selCount = State.selectedOrders.size;
+
+      return `
+        <div class="space-between" style="margin-bottom:16px;">
+          <div>
+            <h2 style="margin:0;font-size:20px;">รายการออเดอร์</h2>
+            <p class="card-sub">ค้นหา กรอง เปลี่ยนสถานะ และใส่เลขพัสดุ</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="ord-go-new">+ สร้างออเดอร์ใหม่</button>
+        </div>
+
+        ${State.ordersAlert ? `<div class="alert alert-${State.ordersAlert.type}"><span>${esc(State.ordersAlert.text)}</span></div>` : ''}
+
+        <div class="card" style="padding:16px;margin-bottom:16px;">
+          <div class="filter-bar" style="margin:0;">
+            <input class="input" type="search" id="ord-search" placeholder="ค้นหาชื่อ, เบอร์โทร, เลขออเดอร์, เลขพัสดุ..." value="${esc(State.ordersFilter.search)}">
+            <select class="select" id="ord-round">
+              <option value="">ทุกรอบ</option>
+              ${roundOpts}
+            </select>
+            <select class="select" id="ord-status">
+              <option value="">ทุกสถานะ</option>
+              ${statuses.map(s => `<option value="${esc(s)}" ${State.ordersFilter.status === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}
+            </select>
+            <input class="input" type="date" id="ord-from" value="${esc(State.ordersFilter.date_from)}" title="ตั้งแต่วันที่">
+            <input class="input" type="date" id="ord-to" value="${esc(State.ordersFilter.date_to)}" title="ถึงวันที่">
+          </div>
+        </div>
+
+        ${selCount > 0 ? `
+          <div class="alert alert-info">
+            <div class="flex-row">
+              <strong>เลือกแล้ว ${selCount} รายการ</strong>
+              <select class="select" id="bulk-status-sel" style="width:auto;min-height:34px;padding:4px 10px;">
+                ${statuses.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('')}
+              </select>
+              <button type="button" class="btn btn-primary btn-sm" id="bulk-status-apply">เปลี่ยนสถานะทั้งหมด</button>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="bulk-clear">ยกเลิกการเลือก</button>
+          </div>
+        ` : ''}
+
+        ${State.orders.length === 0 ? `
+          <div class="card">
+            <div class="empty-state">
+              <div class="empty-icon">${ICONS.orders}</div>
+              <h3>ไม่พบรายการออเดอร์</h3>
+              <p>ยังไม่มีออเดอร์ที่ตรงกับเงื่อนไขการค้นหา</p>
+              <button type="button" class="btn btn-primary" id="ord-empty-new">+ สร้างออเดอร์แรก</button>
+            </div>
+          </div>
+        ` : `
+          <div class="orders-desktop table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:36px;"><input type="checkbox" id="ord-check-all" ${selCount === State.orders.length && State.orders.length > 0 ? 'checked' : ''}></th>
+                  <th>เลขออเดอร์ / วันที่</th>
+                  <th>ลูกค้า</th>
+                  <th>สินค้า & ของแถม</th>
+                  <th class="right">ยอดรวม</th>
+                  <th>สถานะ</th>
+                  <th>เลขพัสดุ</th>
+                  <th class="right">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${State.orders.map(o => {
+                  const prodStr = (o.items || []).map(i => `${i.product_name} × ${i.qty}`).join(', ');
+                  const fbStr = FreebieRules.formatFreebieSummary(o.freebies || []);
+                  return `
+                    <tr>
+                      <td><input type="checkbox" data-ord-chk="${esc(o.order_no)}" ${State.selectedOrders.has(o.order_no) ? 'checked' : ''}></td>
+                      <td>
+                        <strong class="num">${esc(o.order_no)}</strong>
+                        <div class="field-hint num">${esc(o.order_date)}</div>
+                      </td>
+                      <td>
+                        <strong>${esc(o.customer_name)}</strong>
+                        <div class="field-hint num">${esc(o.phone)}</div>
+                      </td>
+                      <td style="max-width:260px;">
+                        <div>${esc(prodStr)}</div>
+                        <div class="field-hint">${esc(fbStr)}</div>
+                      </td>
+                      <td class="right num"><strong>฿${fmtMoney(o.total)}</strong></td>
+                      <td>
+                        <select class="select" data-quick-status="${esc(o.order_no)}" style="min-height:32px;padding:4px 8px;font-size:12.5px;width:auto;">
+                          ${statuses.map(st => `<option value="${esc(st)}" ${o.status === st ? 'selected' : ''}>${esc(st)}</option>`).join('')}
+                        </select>
+                      </td>
+                      <td class="num">
+                        ${o.tracking_no ? `<span>${esc(o.tracking_no)}</span>` : '<span class="field-hint">—</span>'}
+                      </td>
+                      <td class="right">
+                        <div class="flex-row" style="justify-content:flex-end;">
+                          <button type="button" class="btn btn-secondary btn-sm" data-view-ord="${esc(o.order_no)}">ดู/พัสดุ</button>
+                          <button type="button" class="btn btn-ghost btn-sm" data-edit-ord="${esc(o.order_no)}">แก้</button>
+                          <button type="button" class="btn btn-danger-soft btn-sm" data-cancel-ord="${esc(o.order_no)}">ลบ</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="orders-mobile">
+            ${State.orders.map(o => {
+              const prodStr = (o.items || []).map(i => `${i.product_name} × ${i.qty}`).join(', ');
+              return `
+                <div class="order-m-card">
+                  <div class="space-between" style="margin-bottom:6px;">
+                    <label class="flex-row" style="font-weight:700;">
+                      <input type="checkbox" data-ord-chk="${esc(o.order_no)}" ${State.selectedOrders.has(o.order_no) ? 'checked' : ''} style="width:16px;height:16px;">
+                      <span class="num">${esc(o.order_no)}</span>
+                    </label>
+                    <span class="badge ${statusClass(o.status)}">${esc(o.status)}</span>
+                  </div>
+                  <div style="font-weight:600;">${esc(o.customer_name)} · <span class="num">${esc(o.phone)}</span></div>
+                  <div class="field-hint" style="margin:4px 0;">${esc(prodStr)}</div>
+                  <div class="space-between" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+                    <strong class="num" style="color:var(--brand);font-size:16px;">฿${fmtMoney(o.total)}</strong>
+                    <div class="flex-row">
+                      <button type="button" class="btn btn-secondary btn-sm" data-view-ord="${esc(o.order_no)}">รายละเอียด</button>
+                      <button type="button" class="btn btn-ghost btn-sm" data-edit-ord="${esc(o.order_no)}">แก้</button>
+                      <button type="button" class="btn btn-danger-soft btn-sm" data-cancel-ord="${esc(o.order_no)}">ลบ</button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `}
+      `;
+    }
+
+    async function openOrderDetailModal(orderNo) {
+      const res = await API.call('getOrder', { order_no: orderNo });
+      if (!res.ok) return;
+      const o = res.data;
+      const statuses = State.settings.statuses || DEFAULT_STATUSES;
+      let slipHtml = '';
+      if (o.slip_image_id) {
+        const sRes = await API.call('getPrivateImage', { file_id: o.slip_image_id });
+        if (sRes.ok) {
+          slipHtml = `
+            <div style="margin-top:12px;">
+              <div style="font-size:13px;font-weight:600;margin-bottom:6px;">สลิปโอนเงิน (ส่วนตัว)</div>
+              <img src="${esc(sRes.data.dataUrl)}" style="max-height:260px;border-radius:8px;border:1px solid var(--border);" alt="สลิปโอนเงิน">
+            </div>
+          `;
+        }
+      }
+
+      showModal(`
+        <div class="modal-head">
+          <h3>ออเดอร์ ${esc(o.order_no)}</h3>
+          <button type="button" class="btn btn-ghost btn-sm" id="od-close">✕</button>
+        </div>
+        <div style="font-size:14px;display:flex;flex-direction:column;gap:8px;">
+          <div><strong>วันที่:</strong> <span class="num">${esc(o.order_date)}</span> ${o.channel ? `· <strong>ช่องทาง:</strong> ${esc(o.channel)}` : ''}</div>
+          <div><strong>ลูกค้า:</strong> ${esc(o.customer_name)} · <span class="num">${esc(o.phone)}</span></div>
+          <div><strong>ที่อยู่:</strong> ${esc(o.address)}</div>
+          <div style="margin-top:6px;padding:12px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:8px;">
+            ${(o.items || []).map(i => `
+              <div style="margin-bottom:8px;">
+                <div class="space-between">
+                  <strong>${esc(i.product_name)} × ${i.qty}</strong>
+                  <span class="num">฿${fmtMoney(i.line_total)}</span>
+                </div>
+                <div class="field-hint">${esc(FreebieRules.formatFreebieSummary(i.freebies || []))}</div>
+              </div>
+            `).join('')}
+            <div class="totals-row" style="border-top:1px solid var(--border);padding-top:6px;"><span>ค่าส่ง</span><span class="num">฿${fmtMoney(o.shipping_fee)}</span></div>
+            <div class="totals-row"><span>ส่วนลด</span><span class="num">-฿${fmtMoney(o.discount)}</span></div>
+            <div class="totals-row grand" style="font-size:16px;"><span>ยอดสุทธิ</span><span class="num">฿${fmtMoney(o.total)}</span></div>
+          </div>
+          ${o.note ? `<div><strong>หมายเหตุ:</strong> ${esc(o.note)}</div>` : ''}
+          ${slipHtml}
+
+          <div class="grid-2" style="margin-top:12px;">
+            <div class="field" style="margin:0;">
+              <label>อัปเดตสถานะ</label>
+              <select class="select" id="od-status">
+                ${statuses.map(s => `<option value="${esc(s)}" ${o.status === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label>เลขพัสดุ</label>
+              <input class="input num" id="od-tracking" value="${esc(o.tracking_no || '')}" placeholder="กรอกเลขพัสดุ">
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-secondary" id="od-cancel">ปิด</button>
+          <button type="button" class="btn btn-primary" id="od-save">บันทึกสถานะ/เลขพัสดุ</button>
+        </div>
+      `);
+
+      document.getElementById('od-close').onclick = closeModal;
+      document.getElementById('od-cancel').onclick = closeModal;
+      document.getElementById('od-save').onclick = async () => {
+        const status = document.getElementById('od-status').value;
+        const tracking_no = document.getElementById('od-tracking').value;
+        const up = await API.call('updateOrderStatus', { order_no: o.order_no, status, tracking_no });
+        closeModal();
+        if (up.ok) {
+          await loadOrders();
+          State.ordersAlert = { type: 'ok', text: `อัปเดตออเดอร์ ${o.order_no} เรียบร้อยแล้ว` };
+          render();
+        }
+      };
+    }
+
+    function bindOrders() {
+      const goNew = () => navigate('order-form', { reset: true });
+      document.getElementById('ord-go-new')?.addEventListener('click', goNew);
+      document.getElementById('ord-empty-new')?.addEventListener('click', goNew);
+
+      const applyFilters = async () => {
+        State.ordersFilter = {
+          search: document.getElementById('ord-search')?.value || '',
+          round_id: document.getElementById('ord-round')?.value || '',
+          status: document.getElementById('ord-status')?.value || '',
+          date_from: document.getElementById('ord-from')?.value || '',
+          date_to: document.getElementById('ord-to')?.value || ''
+        };
+        await loadOrders();
+        render();
+      };
+
+      const sInp = document.getElementById('ord-search');
+      if (sInp) sInp.oninput = async () => { await applyFilters(); document.getElementById('ord-search')?.focus(); };
+      ['ord-round','ord-status','ord-from','ord-to'].forEach(id => {
+        document.getElementById(id)?.addEventListener('change', applyFilters);
+      });
+
+      const chkAll = document.getElementById('ord-check-all');
+      if (chkAll) {
+        chkAll.onchange = () => {
+          if (chkAll.checked) State.orders.forEach(o => State.selectedOrders.add(o.order_no));
+          else State.selectedOrders.clear();
+          render();
+        };
+      }
+      document.querySelectorAll('[data-ord-chk]').forEach(chk => {
+        chk.onchange = () => {
+          if (chk.checked) State.selectedOrders.add(chk.dataset.ordChk);
+          else State.selectedOrders.delete(chk.dataset.ordChk);
+          render();
+        };
+      });
+
+      document.getElementById('bulk-clear')?.addEventListener('click', () => { State.selectedOrders.clear(); render(); });
+      document.getElementById('bulk-status-apply')?.addEventListener('click', async () => {
+        const st = document.getElementById('bulk-status-sel').value;
+        const nos = Array.from(State.selectedOrders);
+        const res = await API.call('updateOrderStatus', { order_nos: nos, status: st });
+        if (res.ok) {
+          State.selectedOrders.clear();
+          await loadOrders();
+          State.ordersAlert = { type: 'ok', text: `เปลี่ยนสถานะ ${nos.length} ออเดอร์เป็น "${st}" เรียบร้อย` };
+          render();
+        }
+      });
+
+      document.querySelectorAll('[data-quick-status]').forEach(sel => {
+        sel.onchange = async () => {
+          const no = sel.dataset.quickStatus;
+          await API.call('updateOrderStatus', { order_no: no, status: sel.value });
+          await loadOrders();
+          State.ordersAlert = { type: 'ok', text: `อัปเดตสถานะ ${no} เป็น "${sel.value}"` };
+          render();
+        };
+      });
+
+      document.querySelectorAll('[data-view-ord]').forEach(btn => {
+        btn.onclick = () => openOrderDetailModal(btn.dataset.viewOrd);
+      });
+      document.querySelectorAll('[data-edit-ord]').forEach(btn => {
+        btn.onclick = () => navigate('order-form', { editOrderNo: btn.dataset.editOrd });
+      });
+      document.querySelectorAll('[data-cancel-ord]').forEach(btn => {
+        btn.onclick = () => {
+          const no = btn.dataset.cancelOrd;
+          confirmAction({
+            title: `ยืนยันการลบออเดอร์ ${no}?`,
+            message: 'ออเดอร์นี้จะถูกซ่อนออกจากรายการ (soft delete) ต้องการดำเนินการต่อหรือไม่?',
+            confirmText: 'ยืนยันลบออเดอร์',
+            danger: true,
+            onConfirm: async () => {
+              const res = await API.call('cancelOrder', { order_no: no, softDelete: true });
+              if (res.ok) {
+                await loadOrders();
+                State.ordersAlert = { type: 'ok', text: `ลบออเดอร์ ${no} เรียบร้อยแล้ว` };
+                render();
+              }
+            }
+          });
+        };
+      });
+    }
+
+    /* ============================================================
+     * 16. EXCEL EXPORT VIEW (Section 7)
+     * ============================================================ */
+    function renderExport() {
+      const statuses = State.settings.statuses || DEFAULT_STATUSES;
+      const roundOpts = State.rounds.map(r =>
+        `<option value="${esc(r.round_id)}" ${State.exportFilter.round_id === r.round_id ? 'selected' : ''}>${esc(r.name)}</option>`
+      ).join('');
+
+      const sheets = ExcelExporter.buildSheetsData(State.exportOrders);
+      const totalSets = sheets.sheet2.reduce((s, r) => s + r.qty, 0);
+      const totalSales = State.exportOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+
+      const tabs = [
+        { key: 'sheet1', label: `รายการสั่งซื้อ (${sheets.sheet1.length})` },
+        { key: 'sheet2', label: `รายละเอียดสินค้า (${sheets.sheet2.length})` },
+        { key: 'sheet3', label: `สรุปสินค้า (${sheets.sheet3.length})` },
+        { key: 'sheet4', label: `สรุปของแถม (${sheets.sheet4.length})` },
+        { key: 'sheet5', label: `ที่อยู่จัดส่ง (${sheets.sheet5.length})` }
+      ];
+
+      const renderPreviewTable = () => {
+        if (State.exportOrders.length === 0) {
+          return `<div class="empty-state"><h3>ไม่มีข้อมูลตามตัวกรองที่เลือก</h3><p>ปรับตัวกรองด้านบนหรือสร้างออเดอร์ใหม่</p></div>`;
+        }
+        if (State.exportPreviewTab === 'sheet1') {
+          return `<div class="table-wrap"><table>
+            <thead><tr><th>เลขออเดอร์</th><th>วันที่</th><th>ชื่อ</th><th>เบอร์</th><th>ที่อยู่</th><th>สรุปสินค้า</th><th>สรุปของแถม</th><th class="right">ยอดรวม</th><th>สถานะ</th><th>เลขพัสดุ</th></tr></thead>
+            <tbody>${sheets.sheet1.map(r => `<tr>
+              <td class="num">${esc(r.order_no)}</td><td class="num">${esc(r.order_date)}</td><td>${esc(r.customer_name)}</td><td class="num">${esc(r.phone)}</td>
+              <td>${esc(r.address)}</td><td>${esc(r.products)}</td><td>${esc(r.freebies)}</td><td class="right num">฿${fmtMoney(r.total)}</td><td>${esc(r.status)}</td><td class="num">${esc(r.tracking_no)}</td>
+            </tr>`).join('')}</tbody>
+          </table></div>`;
+        }
+        if (State.exportPreviewTab === 'sheet2') {
+          return `<div class="table-wrap"><table>
+            <thead><tr><th>เลขออเดอร์</th><th>สินค้า</th><th class="right">จำนวนชุด</th><th class="right">ราคา</th><th class="right">ยอดรวมรายการ</th></tr></thead>
+            <tbody>${sheets.sheet2.map(r => `<tr>
+              <td class="num">${esc(r.order_no)}</td><td>${esc(r.product_name)}</td><td class="right num">${fmtMoney(r.qty)}</td><td class="right num">฿${fmtMoney(r.unit_price)}</td><td class="right num">฿${fmtMoney(r.line_total)}</td>
+            </tr>`).join('')}</tbody>
+          </table></div>`;
+        }
+        if (State.exportPreviewTab === 'sheet3') {
+          return `<div class="table-wrap"><table>
+            <thead><tr><th>สินค้า</th><th class="right">จำนวนชุดรวม</th><th class="right">ยอดขายรวม</th></tr></thead>
+            <tbody>${sheets.sheet3.map(r => `<tr>
+              <td><strong>${esc(r.product_name)}</strong></td><td class="right num">${fmtMoney(r.qty)}</td><td class="right num">฿${fmtMoney(r.sales)}</td>
+            </tr>`).join('')}</tbody>
+          </table></div>`;
+        }
+        if (State.exportPreviewTab === 'sheet4') {
+          return sheets.sheet4.length === 0
+            ? `<div class="empty-state"><h3>ไม่มีรายการของแถมในออเดอร์ที่เลือก</h3></div>`
+            : `<div class="table-wrap"><table>
+              <thead><tr><th>สินค้า</th><th>กลุ่ม</th><th>ตัวเลือก</th><th class="right">จำนวนที่ต้องเตรียม</th></tr></thead>
+              <tbody>${sheets.sheet4.map(r => `<tr>
+                <td>${esc(r.product_name)}</td><td>${esc(r.group_name)}</td><td><strong>${esc(r.option_name)}</strong></td><td class="right num">${fmtMoney(r.count)}</td>
+              </tr>`).join('')}</tbody>
+            </table></div>`;
+        }
+        return `<div class="table-wrap"><table>
+          <thead><tr><th>เลขออเดอร์</th><th>ชื่อ</th><th>เบอร์</th><th>ที่อยู่จัดส่ง</th><th>ของในกล่อง</th></tr></thead>
+          <tbody>${sheets.sheet5.map(r => `<tr>
+            <td class="num">${esc(r.order_no)}</td><td>${esc(r.customer_name)}</td><td class="num">${esc(r.phone)}</td><td>${esc(r.address)}</td><td style="white-space:pre-line;">${esc(r.box_contents)}</td>
+          </tr>`).join('')}</tbody>
+        </table></div>`;
+      };
+
+      return `
+        <div class="space-between" style="margin-bottom:16px;">
+          <div>
+            <h2 style="margin:0;font-size:20px;">รายงาน & ส่งออก Excel (.xlsx)</h2>
+            <p class="card-sub">สร้างไฟล์ Excel 5 ชีตอัตโนมัติในเบราว์เซอร์ (ตรึงหัวตาราง + AutoFilter + เก็บเบอร์โทรเป็นข้อความ)</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-lg" id="btn-export-xlsx" ${State.exportOrders.length === 0 ? 'disabled' : ''}>ดาวน์โหลดไฟล์ Excel (.xlsx)</button>
+        </div>
+
+        ${State.exportAlert ? `<div class="alert alert-${State.exportAlert.type}"><span>${esc(State.exportAlert.text)}</span></div>` : ''}
+
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:12px;">ตัวกรองข้อมูลก่อน Export</h3>
+          <div class="grid-3">
+            <div class="field">
+              <label>รอบพรีออเดอร์</label>
+              <select class="select" id="exp-round">
+                <option value="">ทุกรอบ</option>
+                ${roundOpts}
+              </select>
+            </div>
+            <div class="field">
+              <label>ตั้งแต่วันที่</label>
+              <input class="input" type="date" id="exp-from" value="${esc(State.exportFilter.date_from)}">
+            </div>
+            <div class="field">
+              <label>ถึงวันที่</label>
+              <input class="input" type="date" id="exp-to" value="${esc(State.exportFilter.date_to)}">
+            </div>
+          </div>
+          <div class="field" style="margin-top:8px;">
+            <label>สถานะที่ต้องการรวม (เลือกได้หลายสถานะ)</label>
+            <div class="flex-row" style="gap:12px;margin-top:4px;">
+              ${statuses.map(st => `
+                <label class="flex-row" style="font-weight:400;cursor:pointer;">
+                  <input type="checkbox" data-exp-st="${esc(st)}" ${State.exportFilter.statuses.includes(st) ? 'checked' : ''} style="width:16px;height:16px;accent-color:var(--brand);">
+                  ${esc(st)}
+                </label>
+              `).join('')}
+            </div>
+          </div>
+          <div class="totals-box" style="margin-top:14px;">
+            <div class="flex-row" style="justify-content:space-between;">
+              <span>พบ <strong class="num">${fmtMoney(State.exportOrders.length)}</strong> ออเดอร์ · <strong class="num">${fmtMoney(totalSets)}</strong> ชุด</span>
+              <span>ยอดรวม <strong class="num" style="color:var(--brand);">฿${fmtMoney(totalSales)}</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="tabs">
+            ${tabs.map(t => `
+              <button type="button" class="tab-btn ${State.exportPreviewTab === t.key ? 'active' : ''}" data-exp-tab="${t.key}">${esc(t.label)}</button>
+            `).join('')}
+          </div>
+          ${renderPreviewTable()}
+        </div>
+      `;
+    }
+
+    function bindExport() {
+      const refresh = async () => {
+        const statuses = [];
+        document.querySelectorAll('[data-exp-st]').forEach(c => { if (c.checked) statuses.push(c.dataset.expSt); });
+        State.exportFilter = {
+          round_id: document.getElementById('exp-round').value,
+          date_from: document.getElementById('exp-from').value,
+          date_to: document.getElementById('exp-to').value,
+          statuses
+        };
+        await loadExportPreview();
+        render();
+      };
+      ['exp-round','exp-from','exp-to'].forEach(id => document.getElementById(id)?.addEventListener('change', refresh));
+      document.querySelectorAll('[data-exp-st]').forEach(c => c.addEventListener('change', refresh));
+      document.querySelectorAll('[data-exp-tab]').forEach(btn => {
+        btn.onclick = () => { State.exportPreviewTab = btn.dataset.expTab; render(); };
+      });
+      document.getElementById('btn-export-xlsx')?.addEventListener('click', async () => {
+        const btn = document.getElementById('btn-export-xlsx');
+        btn.disabled = true;
+        btn.textContent = 'กำลังสร้างไฟล์ Excel...';
+        try {
+          const roundObj = State.rounds.find(r => r.round_id === State.exportFilter.round_id);
+          const fn = await ExcelExporter.downloadWorkbook(State.exportOrders, roundObj ? roundObj.name : 'all');
+          State.exportAlert = { type: 'ok', text: `สร้างไฟล์ ${fn} เรียบร้อยแล้ว` };
+        } catch (err) {
+          State.exportAlert = { type: 'danger', text: err.message };
+        }
+        render();
+      });
+    }
+
+    /* ============================================================
+     * 17. SETTINGS VIEW (Section 6.8, 10, 12)
+     * ============================================================ */
+    function renderSettings() {
+      const cfg = Config.get();
+      return `
+        <div style="margin-bottom:16px;">
+          <h2 style="margin:0;font-size:20px;">ตั้งค่าระบบ</h2>
+          <p class="card-sub">จัดการรอบพรีออเดอร์ สถานะออเดอร์ ค่าส่งเริ่มต้น รหัสผ่าน และการเชื่อมต่อหลังบ้าน</p>
+        </div>
+
+        ${State.settingsAlert ? `<div class="alert alert-${State.settingsAlert.type}"><span>${esc(State.settingsAlert.text)}</span></div>` : ''}
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">รอบพรีออเดอร์ (Rounds)</h3>
+              <p class="card-sub">ใช้จัดกลุ่มสินค้า ออเดอร์ และกรองรายงานสรุป</p>
+            </div>
+          </div>
+          <form id="round-add-form" class="grid-3" style="margin-bottom:14px;">
+            <div class="field" style="margin:0;">
+              <label>ชื่อรอบใหม่</label>
+              <input class="input" id="r-name" required placeholder="เช่น รอบ ธ.ค. 2569">
+            </div>
+            <div class="field" style="margin:0;">
+              <label>วันเปิดรอบ</label>
+              <input class="input" type="date" id="r-open" value="${todayISO()}">
+            </div>
+            <div class="field" style="margin:0;justify-content:flex-end;">
+              <button type="submit" class="btn btn-primary">+ เพิ่มรอบ</button>
+            </div>
+          </form>
+          ${State.rounds.length === 0 ? `<div class="field-hint">ยังไม่มีรอบพรีออเดอร์</div>` : `
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>รหัส</th><th>ชื่อรอบ</th><th>วันเปิด</th><th>สถานะ</th><th class="right">จัดการ</th></tr></thead>
+                <tbody>
+                  ${State.rounds.map(r => `
+                    <tr>
+                      <td class="num">${esc(r.round_id)}</td>
+                      <td><strong>${esc(r.name)}</strong></td>
+                      <td class="num">${esc(r.open_date || '—')}</td>
+                      <td><span class="badge ${r.status === 'open' ? 'st-paid' : 'st-default'}">${r.status === 'open' ? 'เปิดรับ' : 'ปิดรอบ'}</span></td>
+                      <td class="right">
+                        <button type="button" class="btn btn-secondary btn-sm" data-toggle-round="${esc(r.round_id)}">
+                          ${r.status === 'open' ? 'ปิดรอบ' : 'เปิดรอบใหม่'}
+                        </button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </div>
+
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:14px;">สถานะออเดอร์ & ค่าส่งเริ่มต้น</h3>
+          <form id="general-settings-form">
+            <div class="field">
+              <label>รายการสถานะออเดอร์ (คั่นด้วยเครื่องหมายจุลภาค ,)</label>
+              <input class="input" id="set-statuses" value="${esc((State.settings.statuses || DEFAULT_STATUSES).join(', '))}">
+            </div>
+            <div class="field" style="max-width:260px;">
+              <label>ค่าส่งเริ่มต้น (บาท)</label>
+              <input class="input num" type="number" min="0" id="set-ship" value="${esc(State.settings.default_shipping_fee ?? 50)}">
+            </div>
+            <button type="submit" class="btn btn-primary">บันทึกการตั้งค่า</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:14px;">เปลี่ยนรหัสผ่าน (Passcode)</h3>
+          <form id="passcode-form" style="max-width:420px;">
+            <div class="field">
+              <label>รหัสผ่านใหม่ (แนะนำยาวอย่างน้อย 12 ตัวอักษร)</label>
+              <input class="input" type="password" id="set-new-pass" minlength="12" required placeholder="อย่างน้อย 12 ตัวอักษร">
+            </div>
+            <button type="submit" class="btn btn-secondary">เปลี่ยน Passcode</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:6px;">การเชื่อมต่อหลังบ้าน (Google Apps Script + Google Sheets)</h3>
+          <p class="card-sub" style="margin-bottom:14px;">เมื่อโฮสต์ไฟล์นี้บน GitHub Pages สามารถเชื่อมกับ Google Apps Script เพื่อเก็บข้อมูลและรูปภาพออนไลน์ได้</p>
+          <div class="field">
+            <label>โหมดปัจจุบัน: <strong>${cfg.mode === 'gas' ? 'Google Apps Script (ออนไลน์)' : 'Local Mode (บนเครื่องนี้)'}</strong></label>
+            <div class="field-hint">หากต้องการสลับโหมดหรือเปลี่ยน URL ของ Apps Script สามารถกดออกจากระบบแล้วเลือกโหมดใหม่ได้ที่หน้าเข้าสู่ระบบ</div>
+          </div>
+          <div class="field" style="margin-top:14px;">
+            <div class="space-between" style="margin-bottom:6px;">
+              <label style="margin:0;">โค้ดหลังบ้านสำหรับ Google Apps Script (<code>Code.gs</code>)</label>
+              <button type="button" class="btn btn-soft btn-sm" id="btn-copy-gas">คัดลอกโค้ด Code.gs</button>
+            </div>
+            <textarea class="code-box" readonly id="gas-code-area">${esc(GAS_CODE_TEMPLATE)}</textarea>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindSettings() {
+      document.getElementById('round-add-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('r-name').value.trim();
+        const open_date = document.getElementById('r-open').value;
+        const res = await API.call('saveRound', { round: { name, open_date, status: 'open' } });
+        if (res.ok) {
+          await bootstrapData();
+          State.settingsAlert = { type: 'ok', text: `เพิ่มรอบ "${name}" เรียบร้อยแล้ว` };
+          render();
+        }
+      });
+
+      document.querySelectorAll('[data-toggle-round]').forEach(btn => {
+        btn.onclick = async () => {
+          const r = State.rounds.find(x => x.round_id === btn.dataset.toggleRound);
+          if (!r) return;
+          const nextStatus = r.status === 'open' ? 'closed' : 'open';
+          const res = await API.call('saveRound', { round: { ...r, status: nextStatus } });
+          if (res.ok) {
+            await bootstrapData();
+            State.settingsAlert = { type: 'ok', text: `อัปเดตสถานะรอบ "${r.name}" แล้ว` };
+            render();
+          }
+        };
+      });
+
+      document.getElementById('general-settings-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const statuses = document.getElementById('set-statuses').value.split(',').map(s => s.trim()).filter(Boolean);
+        const default_shipping_fee = Number(document.getElementById('set-ship').value) || 0;
+        const res = await API.call('saveSettings', { statuses, default_shipping_fee });
+        if (res.ok) {
+          await bootstrapData();
+          State.settingsAlert = { type: 'ok', text: 'บันทึกการตั้งค่าเรียบร้อยแล้ว' };
+          render();
+        }
+      });
+
+      document.getElementById('passcode-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const nextPass = document.getElementById('set-new-pass').value.trim();
+        const res = await API.call('changePasscode', { new_passcode: nextPass });
+        if (res.ok) {
+          State.settingsAlert = { type: 'ok', text: 'เปลี่ยน Passcode เรียบร้อยแล้ว' };
+        } else {
+          State.settingsAlert = { type: 'danger', text: res.error };
+        }
+        render();
+      });
+
+      document.getElementById('btn-copy-gas')?.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(GAS_CODE_TEMPLATE);
+          State.settingsAlert = { type: 'ok', text: 'คัดลอกโค้ด Code.gs ลงคลิปบอร์ดแล้ว' };
+          render();
+        } catch {
+          document.getElementById('gas-code-area')?.select();
+        }
+      });
+    }
+
+    /* ============================================================
+     * 18. SHELL RENDERER
+     * ============================================================ */
+    const NAV_ITEMS = [
+      { id: 'dashboard', label: 'ภาพรวม', icon: ICONS.dash },
+      { id: 'order-form', label: 'สร้างออเดอร์', icon: ICONS.plus, cta: true },
+      { id: 'orders', label: 'ออเดอร์', icon: ICONS.orders },
+      { id: 'products', label: 'สินค้า', icon: ICONS.products },
+      { id: 'export', label: 'Excel', icon: ICONS.excel },
+      { id: 'settings', label: 'ตั้งค่า', icon: ICONS.settings }
+    ];
+
+    const VIEW_TITLES = {
+      dashboard: 'ภาพรวม',
+      'order-form': 'สร้างออเดอร์ใหม่',
+      orders: 'รายการออเดอร์',
+      products: 'จัดการสินค้า',
+      export: 'รายงาน & Export Excel',
+      settings: 'ตั้งค่าระบบ'
+    };
+
+    function render() {
+      const root = document.getElementById('app');
+      if (!State.authed) {
+        root.innerHTML = renderAuth();
+        bindAuth();
+        return;
+      }
+
+      const cfg = Config.get();
+      let mainHtml = '';
+      if (State.view === 'dashboard') mainHtml = renderDashboard();
+      else if (State.view === 'products') mainHtml = renderProducts();
+      else if (State.view === 'order-form') mainHtml = renderOrderForm();
+      else if (State.view === 'orders') mainHtml = renderOrders();
+      else if (State.view === 'export') mainHtml = renderExport();
+      else if (State.view === 'settings') mainHtml = renderSettings();
+
+      root.innerHTML = `
+        <div class="app-shell">
+          <aside class="sidebar">
+            <div class="sidebar-head">
+              <div class="logo-mark">PO</div>
+              <div class="sidebar-brand">
+                Pre-Order Tracker
+                <small>จดบันทึกพรีออเดอร์</small>
+              </div>
+            </div>
+            <nav class="sidebar-nav">
+              ${NAV_ITEMS.map(item => `
+                <button type="button" class="nav-btn ${item.cta ? 'cta-nav' : ''} ${State.view === item.id ? 'active' : ''}" data-nav="${item.id}">
+                  ${item.icon}
+                  <span>${esc(item.label)}</span>
+                </button>
+              `).join('')}
+            </nav>
+            <div class="sidebar-foot">
+              <button type="button" class="btn btn-ghost btn-sm btn-block" id="btn-logout">ออกจากระบบ</button>
+            </div>
+          </aside>
+
+          <div class="main-col">
+            <header class="topbar">
+              <div class="topbar-left">
+                <div class="logo-mark mobile-brand-mark" style="width:30px;height:30px;font-size:12px;border-radius:8px;">PO</div>
+                <h1 class="topbar-title">${esc(VIEW_TITLES[State.view] || 'Pre-Order Tracker')}</h1>
+              </div>
+              <div class="topbar-right">
+                <span class="conn-pill ${cfg.mode === 'gas' ? 'gas' : ''}">${cfg.mode === 'gas' ? 'Apps Script' : 'Local Mode'}</span>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-logout-top">ออก</button>
+              </div>
+            </header>
+
+            <main class="content-area">
+              ${mainHtml}
+            </main>
+          </div>
+
+          <nav class="bottom-nav">
+            ${NAV_ITEMS.map(item => `
+              <button type="button" class="${State.view === item.id ? 'active' : ''}" data-nav="${item.id}">
+                ${item.icon}
+                <span>${esc(item.label)}</span>
+              </button>
+            `).join('')}
+          </nav>
+        </div>
+      `;
+
+      document.querySelectorAll('[data-nav]').forEach(btn => {
+        btn.onclick = () => {
+          State.editingProduct = null;
+          navigate(btn.dataset.nav);
+        };
+      });
+
+      const doLogout = () => {
+        Config.set({ token: '' });
+        State.authed = false;
+        State.authMode = Config.get().mode || 'local';
+        render();
+      };
+      document.getElementById('btn-logout')?.addEventListener('click', doLogout);
+      document.getElementById('btn-logout-top')?.addEventListener('click', doLogout);
+
+      if (State.view === 'dashboard') bindDashboard();
+      else if (State.view === 'products') bindProducts();
+      else if (State.view === 'order-form') bindOrderForm();
+      else if (State.view === 'orders') bindOrders();
+      else if (State.view === 'export') bindExport();
+      else if (State.view === 'settings') bindSettings();
+    }
+
+    /* ============================================================
+     * 19. AUTO-LOGIN CHECK ON STARTUP
+     * ============================================================ */
+    (async function init() {
+      const cfg = Config.get();
+      State.authMode = cfg.mode || 'local';
+      if (cfg.token) {
+        const res = await API.call('getSettings');
+        if (res.ok) {
+          State.authed = true;
+          await navigate('dashboard');
+          return;
+        }
+      }
+      render();
+    })();
+  })();
+  </script>
+</body>
+</html>
